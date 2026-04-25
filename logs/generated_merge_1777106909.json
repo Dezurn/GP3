@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_merge.py",
+  "args": [],
+  "returncode": 1,
+  "success": false,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_merge.py\", line 84, in <module>\n    raise FileNotFoundError(f\"Right table not found: {right_table_path}\")\nFileNotFoundError: Right table not found: /Users/dezurn/Desktop/СМАДиМО/ГП3/датасеты/olist_order_items_aggregated.csv\n",
+  "started_at_utc": "2026-04-25T08:48:29.176181+00:00",
+  "finished_at_utc": "2026-04-25T08:48:29.985775+00:00"
+}

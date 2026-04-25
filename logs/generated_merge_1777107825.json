@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_merge.py",
+  "args": [],
+  "returncode": 1,
+  "success": false,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_merge.py\", line 128, in <module>\n    right_df = aggregation_results[right_table]\nKeyError: 'olist_order_items_aggregated.csv'\n",
+  "started_at_utc": "2026-04-25T09:03:44.729742+00:00",
+  "finished_at_utc": "2026-04-25T09:03:45.768904+00:00"
+}

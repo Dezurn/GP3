@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/scripts/schema_extractor.py",
+  "output_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/schema.json",
+  "returncode": 0,
+  "success": true,
+  "stdout": "Saved schema to /Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/schema.json\n",
+  "stderr": "",
+  "started_at_utc": "2026-04-25T07:55:45.046302+00:00",
+  "finished_at_utc": "2026-04-25T07:55:45.464388+00:00"
+}

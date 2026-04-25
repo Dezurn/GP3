@@ -1,0 +1,57 @@
+[
+  {
+    "result": "=== Описание датасета ===\n\n📌 country\n- Описание: Name of the country\n- Тип: categorical\n- Полезность для ML: medium\n\n📌 year\n- Описание: Year of the data\n- Тип: numeric\n- Полезность для ML: high\n\n📌 pop\n- Описание: Population of the country\n- Тип: numeric\n- Полезность для ML: high\n\n📌 continent\n- Описание: Continent the country belongs to\n- Тип: categorical\n- Полезность для ML: medium\n\n📌 lifeExp\n- Описание: Life expectancy in the country\n- Тип: numeric\n- Полезность для ML: high\n\n📌 gdpPercap\n- Описание: GDP per capita in the country\n- Тип: numeric\n- Полезность для ML: high\n\n=== Новые признаки ===\n\n🚀 pop_density\n- Формула/логика: pop / area (assuming area data is available or can be approximated)\n- Назначение: To represent population density, which can be a better indicator of living conditions than population alone.\n\n🚀 gdp_lifeExp_ratio\n- Формула/логика: gdpPercap / lifeExp\n- Назначение: To capture the relationship between economic prosperity and life expectancy, potentially indicating the efficiency of resource allocation.",
+    "parsed": {
+      "columns": [
+        {
+          "name": "country",
+          "description": "Name of the country",
+          "type": "categorical",
+          "ml_usefulness": "medium"
+        },
+        {
+          "name": "year",
+          "description": "Year of the data",
+          "type": "numeric",
+          "ml_usefulness": "high"
+        },
+        {
+          "name": "pop",
+          "description": "Population of the country",
+          "type": "numeric",
+          "ml_usefulness": "high"
+        },
+        {
+          "name": "continent",
+          "description": "Continent the country belongs to",
+          "type": "categorical",
+          "ml_usefulness": "medium"
+        },
+        {
+          "name": "lifeExp",
+          "description": "Life expectancy in the country",
+          "type": "numeric",
+          "ml_usefulness": "high"
+        },
+        {
+          "name": "gdpPercap",
+          "description": "GDP per capita in the country",
+          "type": "numeric",
+          "ml_usefulness": "high"
+        }
+      ],
+      "new_features": [
+        {
+          "name": "pop_density",
+          "formula": "pop / area (assuming area data is available or can be approximated)",
+          "purpose": "To represent population density, which can be a better indicator of living conditions than population alone."
+        },
+        {
+          "name": "gdp_lifeExp_ratio",
+          "formula": "gdpPercap / lifeExp",
+          "purpose": "To capture the relationship between economic prosperity and life expectancy, potentially indicating the efficiency of resource allocation."
+        }
+      ]
+    }
+  }
+]

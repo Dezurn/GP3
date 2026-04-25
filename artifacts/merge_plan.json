@@ -1,0 +1,125 @@
+{
+  "target_table_level": "order_id",
+  "base_table": "olist_orders_dataset.csv",
+  "required_tables": [
+    "olist_order_items_dataset.csv",
+    "olist_order_payments_dataset.csv",
+    "olist_order_reviews_dataset.csv",
+    "olist_customers_dataset.csv",
+    "olist_products_dataset.csv",
+    "olist_sellers_dataset.csv",
+    "product_category_name_translation.csv"
+  ],
+  "merge_plan": [
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_customers_dataset.csv",
+      "on": "customer_id",
+      "how": "left",
+      "right_table_is_aggregated": false
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_order_items_aggregated.csv",
+      "on": "order_id",
+      "how": "left",
+      "right_table_is_aggregated": true
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_order_payments_aggregated.csv",
+      "on": "order_id",
+      "how": "left",
+      "right_table_is_aggregated": true
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_order_reviews_aggregated.csv",
+      "on": "order_id",
+      "how": "left",
+      "right_table_is_aggregated": true
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_products_dataset.csv",
+      "on": "main_product_id",
+      "how": "left",
+      "right_table_is_aggregated": false
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "olist_sellers_dataset.csv",
+      "on": "main_seller_id",
+      "how": "left",
+      "right_table_is_aggregated": false
+    },
+    {
+      "left_table": "olist_orders_dataset.csv",
+      "right_table": "product_category_name_translation.csv",
+      "on": "product_category_name",
+      "how": "left",
+      "right_table_is_aggregated": false
+    }
+  ],
+  "aggregations": [
+    {
+      "source_table": "olist_order_items_dataset.csv",
+      "source_column": "price",
+      "operation": "sum",
+      "output_column": "total_price"
+    },
+    {
+      "source_table": "olist_order_items_dataset.csv",
+      "source_column": "freight_value",
+      "operation": "sum",
+      "output_column": "total_freight"
+    },
+    {
+      "source_table": "olist_order_items_dataset.csv",
+      "source_column": "product_id",
+      "operation": "first",
+      "output_column": "main_product_id"
+    },
+    {
+      "source_table": "olist_order_items_dataset.csv",
+      "source_column": "seller_id",
+      "operation": "first",
+      "output_column": "main_seller_id"
+    },
+    {
+      "source_table": "olist_order_payments_dataset.csv",
+      "source_column": "payment_value",
+      "operation": "sum",
+      "output_column": "total_payment"
+    },
+    {
+      "source_table": "olist_order_payments_dataset.csv",
+      "source_column": "payment_type",
+      "operation": "nunique",
+      "output_column": "payment_types_count"
+    },
+    {
+      "source_table": "olist_order_reviews_dataset.csv",
+      "source_column": "review_score",
+      "operation": "mean",
+      "output_column": "review_score"
+    }
+  ],
+  "features_to_create": [
+    "delivery_delay_days",
+    "freight_ratio",
+    "payment_to_price_ratio"
+  ],
+  "leakage_columns": [
+    "review_score",
+    "review_comment_message",
+    "review_comment_title",
+    "review_creation_date",
+    "review_answer_timestamp"
+  ],
+  "target_definition": {
+    "target_column": "low_score",
+    "logic": "review_score <= 2"
+  },
+  "business_rationale": "Создаем датасет для предсказания низких оценок покупателей (<=2). Используем информацию о заказах, платежах, товарах и продавцах, исключая данные, которые могут привести к утечке информации (например, текст отзывов). Добавляем осмысленные признаки, такие как задержка доставки и соотношение стоимости доставки к стоимости товаров."
+}
