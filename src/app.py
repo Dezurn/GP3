@@ -51,6 +51,22 @@ class RunScriptRequest(BaseModel):
     timeout_seconds: int = Field(default=300, ge=1, le=3600)
 
 
+class SchemaGenerationRequest(BaseModel):
+    source_dir: Optional[str] = Field(
+        default=None,
+        description="Optional project-relative directory containing CSV files. Defaults to the raw dataset directory.",
+    )
+    files: Optional[List[str]] = Field(
+        default=None,
+        description="Optional CSV filenames inside the selected source directory.",
+    )
+    output_filename: str = Field(
+        default="schema.json",
+        description="Output JSON filename inside artifacts.",
+    )
+    timeout_seconds: int = Field(default=300, ge=1, le=3600)
+
+
 class SaveJsonRequest(BaseModel):
     filename: str = Field(..., description="JSON filename to save.")
     content: Any = Field(..., description="JSON-serializable payload.")
@@ -157,6 +173,66 @@ def save_run_log(payload: Dict[str, Any], log_name: str) -> Path:
     return path
 
 
+def resolve_schema_source_dir(source_dir: Optional[str] = None) -> Path:
+    if not source_dir:
+        return RAW_DATASET_DIR
+
+    requested_path = Path(source_dir)
+    if requested_path.is_absolute() or ".." in requested_path.parts:
+        raise ValueError(f"Unsafe schema source directory: {source_dir}")
+
+    resolved_path = (BASE_DIR / requested_path).resolve()
+    try:
+        resolved_path.relative_to(BASE_DIR.resolve())
+    except ValueError as exc:
+        raise ValueError(f"Schema source directory must be inside project root: {source_dir}") from exc
+
+    if not resolved_path.exists() or not resolved_path.is_dir():
+        raise FileNotFoundError(f"Schema source directory not found: {resolved_path}")
+
+    return resolved_path
+
+
+def validate_csv_filenames(files: Optional[List[str]], source_dir: Path) -> List[str]:
+    if not files:
+        return []
+
+    selected_files: List[str] = []
+    for filename in files:
+        path = Path(filename)
+        if (
+            path.name != filename
+            or path.is_absolute()
+            or ".." in path.parts
+            or path.suffix.lower() != ".csv"
+        ):
+            raise ValueError(f"Unsafe CSV filename: {filename}")
+
+        file_path = source_dir / filename
+        if not file_path.exists() or not file_path.is_file():
+            raise FileNotFoundError(f"CSV file not found: {file_path}")
+
+        selected_files.append(filename)
+
+    return selected_files
+
+
+def resolve_schema_output_path(output_filename: str) -> Path:
+    output_path = Path(output_filename)
+    if (
+        output_path.name != output_filename
+        or output_path.is_absolute()
+        or ".." in output_path.parts
+    ):
+        raise ValueError(f"Unsafe schema output filename: {output_filename}")
+
+    safe_name = output_path.name
+    if not safe_name.endswith(".json"):
+        safe_name = f"{safe_name}.json"
+
+    return ARTIFACTS_DIR / safe_name
+
+
 def execute_script(filename: str, args: Optional[List[str]] = None, timeout_seconds: int = 300) -> Dict[str, Any]:
     script_path = GENERATED_CODE_DIR / filename
     if not script_path.exists():
@@ -187,21 +263,35 @@ def execute_script(filename: str, args: Optional[List[str]] = None, timeout_seco
     return payload
 
 
-def generate_csv_schema(timeout_seconds: int = 300) -> Dict[str, Any]:
+def generate_csv_schema(
+    source_dir: Optional[str] = None,
+    files: Optional[List[str]] = None,
+    output_filename: str = "schema.json",
+    timeout_seconds: int = 300,
+) -> Dict[str, Any]:
     script_path = SCRIPTS_DIR / "schema_extractor.py"
     if not script_path.exists():
         raise FileNotFoundError(f"Schema extractor not found: {script_path}")
 
+    schema_source_dir = resolve_schema_source_dir(source_dir)
+    requested_files = validate_csv_filenames(files, schema_source_dir)
+    selected_files = requested_files or sorted(path.name for path in schema_source_dir.glob("*.csv"))
+    output_path = resolve_schema_output_path(output_filename)
+
+    command = [
+        "python3",
+        str(script_path),
+        "--data-dir",
+        str(schema_source_dir),
+        "--output",
+        str(output_path),
+    ]
+    if requested_files:
+        command.extend(["--files", *requested_files])
+
     started_at = utc_now()
     result = subprocess.run(
-        [
-            "python3",
-            str(script_path),
-            "--data-dir",
-            str(RAW_DATASET_DIR),
-            "--output",
-            str(SCHEMA_OUTPUT_PATH),
-        ],
+        command,
         cwd=BASE_DIR,
         capture_output=True,
         text=True,
@@ -211,9 +301,11 @@ def generate_csv_schema(timeout_seconds: int = 300) -> Dict[str, Any]:
 
     payload = {
         "script_path": str(script_path),
-        "output_path": str(SCHEMA_OUTPUT_PATH),
+        "source_dir": str(schema_source_dir),
+        "selected_files": selected_files,
+        "output_path": str(output_path),
         "returncode": result.returncode,
-        "success": result.returncode == 0 and SCHEMA_OUTPUT_PATH.exists(),
+        "success": result.returncode == 0 and output_path.exists(),
         "stdout": result.stdout,
         "stderr": result.stderr,
         "started_at_utc": started_at,
@@ -259,11 +351,19 @@ def dataset_health() -> Dict[str, Any]:
 
 
 @app.post("/schema/generate")
-def generate_schema() -> Dict[str, Any]:
+def generate_schema(request: Optional[SchemaGenerationRequest] = Body(default=None)) -> Dict[str, Any]:
+    schema_request = request or SchemaGenerationRequest()
     try:
-        return generate_csv_schema()
+        return generate_csv_schema(
+            source_dir=schema_request.source_dir,
+            files=schema_request.files,
+            output_filename=schema_request.output_filename,
+            timeout_seconds=schema_request.timeout_seconds,
+        )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(status_code=408, detail=f"Schema generation timed out: {exc}") from exc
     except Exception as exc:

@@ -49,6 +49,32 @@ POST /json-file
 GET  /json-file
 ```
 
+## Generate Dataset Schemas
+
+The n8n workflow can generate schema JSON for all CSV files in the default raw dataset directory:
+
+```text
+POST /schema/generate
+```
+
+An empty body keeps the default behavior: scan `датасеты/` and write `artifacts/schema.json`.
+
+To select a project-relative source directory, a subset of CSV files, or a custom output filename:
+
+```json
+{
+  "source_dir": "датасеты",
+  "files": [
+    "olist_orders_dataset.csv",
+    "olist_order_reviews_dataset.csv"
+  ],
+  "output_filename": "schema_selected.json",
+  "timeout_seconds": 300
+}
+```
+
+`source_dir` must stay inside the project root. CSV file names must be plain filenames, not paths.
+
 ## Save Generated Code
 
 The n8n workflow saves generated Python code through:
@@ -111,4 +137,3 @@ python3 generated_code/ML.py
 ## Compatibility Notes
 
 The API endpoints and runtime directories were kept compatible with the current AI-agent workflow. Existing n8n nodes can continue calling `http://127.0.0.1:8000/...` without endpoint changes.
-

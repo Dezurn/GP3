@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
@@ -45,9 +45,36 @@ def extract_table_schema(file_path: Path, sample_rows: int = SAMPLE_ROWS) -> Dic
     }
 
 
-def extract_schemas_from_directory(data_dir: Path) -> List[Dict[str, Any]]:
+def validate_csv_filename(filename: str) -> str:
+    path = Path(filename)
+    if (
+        path.name != filename
+        or path.is_absolute()
+        or ".." in path.parts
+        or path.suffix.lower() != ".csv"
+    ):
+        raise ValueError(f"Unsafe CSV filename: {filename}")
+    return filename
+
+
+def resolve_csv_files(data_dir: Path, files: Optional[List[str]] = None) -> List[Path]:
+    if not files:
+        return sorted(data_dir.glob("*.csv"))
+
+    resolved_files: List[Path] = []
+    for filename in files:
+        safe_name = validate_csv_filename(filename)
+        file_path = data_dir / safe_name
+        if not file_path.exists() or not file_path.is_file():
+            raise FileNotFoundError(f"CSV file not found: {file_path}")
+        resolved_files.append(file_path)
+
+    return resolved_files
+
+
+def extract_schemas_from_directory(data_dir: Path, files: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     schemas: List[Dict[str, Any]] = []
-    for file_path in sorted(data_dir.glob("*.csv")):
+    for file_path in resolve_csv_files(data_dir, files):
         schemas.append(extract_table_schema(file_path))
     return schemas
 
@@ -78,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=SAMPLE_ROWS,
         help="How many rows to sample from each CSV for inference.",
     )
+    parser.add_argument(
+        "--files",
+        nargs="*",
+        default=None,
+        help="Optional CSV filenames inside --data-dir. If omitted, all CSV files are processed.",
+    )
     return parser
 
 
@@ -89,7 +122,7 @@ def main() -> None:
     output_path = Path(args.output)
 
     schemas = []
-    for file_path in sorted(data_dir.glob("*.csv")):
+    for file_path in resolve_csv_files(data_dir, args.files):
         schemas.append(extract_table_schema(file_path, sample_rows=args.sample_rows))
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,6 +131,8 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    selected_files = [schema["table_name"] for schema in schemas]
+    print(f"Processed files: {', '.join(selected_files)}")
     print(f"Saved schema to {output_path}")
 
 
