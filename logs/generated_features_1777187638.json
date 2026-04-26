@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_features.py",
+  "args": [],
+  "returncode": 0,
+  "success": true,
+  "stdout": "Loaded: 99441 rows, 40 columns\nSaved: /Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv (99441 rows, 42 columns)\n",
+  "stderr": "",
+  "started_at_utc": "2026-04-26T07:13:56.747025+00:00",
+  "finished_at_utc": "2026-04-26T07:13:58.731874+00:00"
+}

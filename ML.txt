@@ -1,0 +1,197 @@
+import os
+import json
+import numpy as np
+import pandas as pd
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.decomposition import TruncatedSVD
+
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier, HistGradientBoostingClassifier
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    average_precision_score,
+)
+
+DATASET_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv"
+METRICS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/model_metrics.json"
+PREDICTIONS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/predictions.csv"
+MODEL_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/memory/best_model.pkl"
+
+TARGET_COL = "low_score"
+
+LEAKAGE_COLS = [
+    "review_score",
+    "review_comment_title",
+    "review_comment_message",
+    "review_id",
+]
+
+TECHNICAL_ID_COLS = [
+    "order_id",
+    "customer_id",
+    "customer_unique_id",
+    "product_id",
+    "seller_id",
+]
+
+
+def ensure_dirs(*paths):
+    for p in paths:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+
+
+def create_mandatory_features(df):
+    if "delivery_delay_days" not in df.columns:
+        if {"order_delivered_customer_date", "order_estimated_delivery_date"}.issubset(df.columns):
+            actual = pd.to_datetime(df["order_delivered_customer_date"], errors="coerce")
+            estimated = pd.to_datetime(df["order_estimated_delivery_date"], errors="coerce")
+            df["delivery_delay_days"] = (actual - estimated).dt.days
+
+    if "price_to_weight_ratio" not in df.columns:
+        if {"price", "product_weight_g"}.issubset(df.columns):
+            df["price_to_weight_ratio"] = df["price"] / (df["product_weight_g"].fillna(0) + 1.0)
+
+    if "payment_installment_ratio" not in df.columns:
+        if {"payment_installments", "payment_value"}.issubset(df.columns):
+            denom = df["payment_value"].replace(0, np.nan)
+            df["payment_installment_ratio"] = df["payment_installments"] / denom
+
+    return df
+
+
+def expand_datetime_columns(df):
+    datetime_candidates = []
+    for col in df.columns:
+        cname = col.lower()
+        if any(k in cname for k in ["date", "timestamp", "_at"]):
+            datetime_candidates.append(col)
+
+    for col in datetime_candidates:
+        if pd.api.types.is_datetime64_any_dtype(df[col]):
+            dt = df[col]
+        else:
+            dt = pd.to_datetime(df[col], errors="coerce")
+            non_na_ratio = dt.notna().mean()
+            if non_na_ratio < 0.2:
+                continue
+
+        df[f"{col}_year"] = dt.dt.year
+        df[f"{col}_month"] = dt.dt.month
+        df[f"{col}_day"] = dt.dt.day
+        df[f"{col}_dow"] = dt.dt.dayofweek
+        df[f"{col}_hour"] = dt.dt.hour
+        df.drop(columns=[col], inplace=True)
+
+    return df
+
+
+def build_preprocessor(X_train):
+    numeric_cols = X_train.select_dtypes(include=[np.number, "bool"]).columns.tolist()
+    categorical_cols = [c for c in X_train.columns if c not in numeric_cols]
+
+    numeric_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="median")),
+        ]
+    )
+
+    try:
+        ohe = OneHotEncoder(handle_unknown="ignore", sparse_output=True)
+    except TypeError:
+        ohe = OneHotEncoder(handle_unknown="ignore", sparse=True)
+
+    categorical_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", ohe),
+        ]
+    )
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("num", numeric_pipeline, numeric_cols),
+            ("cat", categorical_pipeline, categorical_cols),
+        ],
+        remainder="drop",
+    )
+
+    return preprocessor, numeric_cols, categorical_cols
+
+
+def compute_metrics(y_true, y_pred, y_proba):
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "precision": float(precision_score(y_true, y_pred, zero_division=0)),
+        "recall": float(recall_score(y_true, y_pred, zero_division=0)),
+        "f1": float(f1_score(y_true, y_pred, zero_division=0)),
+        "roc_auc": float(roc_auc_score(y_true, y_proba)),
+        "average_precision": float(average_precision_score(y_true, y_proba)),
+    }
+
+
+def main():
+    ensure_dirs(METRICS_PATH, PREDICTIONS_PATH, MODEL_PATH)
+
+    print("Loading dataset...")
+    df = pd.read_csv(DATASET_PATH)
+
+    if TARGET_COL not in df.columns:
+        raise ValueError(f"Target column '{TARGET_COL}' not found in dataset.")
+
+    drop_leakage = [c for c in LEAKAGE_COLS if c in df.columns]
+    if drop_leakage:
+        df = df.drop(columns=drop_leakage)
+
+    df = create_mandatory_features(df)
+    df = expand_datetime_columns(df)
+
+    df = df.dropna(subset=[TARGET_COL]).copy()
+    y = df[TARGET_COL].astype(int)
+
+    drop_ids = [c for c in TECHNICAL_ID_COLS if c in df.columns]
+    X = df.drop(columns=[TARGET_COL] + drop_ids)
+
+    print("Splitting train/test...")
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42, stratify=y
+    )
+
+    preprocessor, numeric_cols, categorical_cols = build_preprocessor(X_train)
+
+    models = {
+        "LogisticRegression": Pipeline(
+            steps=[
+                ("preprocess", preprocessor),
+                ("model", LogisticRegression(max_iter=1000, class_weight="balanced", solver="liblinear")),
+            ]
+        ),
+        "RandomForestClassifier": Pipeline(
+            steps=[
+                ("preprocess", preprocessor),
+                ("model", RandomForestClassifier(
+                    n_estimators=300,
+                    random_state=42,
+                    n_jobs=-1,
+                    class_weight="balanced"
+                )),
+            ]
+        ),
+        "HistGradientBoostingClassifier": Pipeline(
+            steps=[
+                ("preprocess", preprocessor),
+                ("svd", TruncatedSVD(n_components=50, random_state=42)),
+                ("model", HistGradientBoostingClassifier(random_state=42)),
+            ]
+        ),
+    }

@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/generated_merge.py",
+  "args": [],
+  "returncode": 0,
+  "success": true,
+  "stdout": "[OK] Loaded: olist_orders_dataset.csv, shape=(99441, 8)\n[OK] Loaded: olist_customers_dataset.csv, shape=(99441, 5)\n[OK] Loaded: olist_order_items_dataset.csv, shape=(112650, 7)\n[OK] Loaded: olist_order_payments_dataset.csv, shape=(103886, 5)\n[OK] Loaded: olist_order_reviews_dataset.csv, shape=(99224, 7)\n[OK] Loaded: olist_products_dataset.csv, shape=(32951, 9)\n[OK] Loaded: olist_sellers_dataset.csv, shape=(3095, 4)\n[OK] Merged on customer_id=customer_id, shape=(99441, 12)\n[OK] Grouped by first on order_id, shape=(98666, 7)\n[OK] Merged on order_id=order_id, shape=(99441, 18)\n[OK] Grouped by first on order_id, shape=(99440, 5)\n[OK] Merged on order_id=order_id, shape=(99441, 22)\n[OK] Grouped by first on order_id, shape=(98673, 7)\n[OK] Merged on order_id=order_id, shape=(99441, 28)\n[OK] Merged on product_id=product_id, shape=(99441, 36)\n[OK] Merged on seller_id=seller_id, shape=(99441, 39)\n[OK] Saved: /Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv, shape=(99441, 40)\n",
+  "stderr": "",
+  "started_at_utc": "2026-04-26T06:01:02.026149+00:00",
+  "finished_at_utc": "2026-04-26T06:01:03.940201+00:00"
+}

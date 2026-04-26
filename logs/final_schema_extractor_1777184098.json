@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/final_schema_extractor.py",
+  "args": [],
+  "returncode": 1,
+  "success": false,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/final_schema_extractor.py\", line 18, in <module>\n    json.dump(schema, f, ensure_ascii=False, indent=2)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/__init__.py\", line 179, in dump\n    for chunk in iterable:\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 429, in _iterencode\n    yield from _iterencode_list(o, _current_indent_level)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 325, in _iterencode_list\n    yield from chunks\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 405, in _iterencode_dict\n    yield from chunks\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 438, in _iterencode\n    o = _default(o)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 179, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type Series is not JSON serializable\n",
+  "started_at_utc": "2026-04-26T06:14:58.058131+00:00",
+  "finished_at_utc": "2026-04-26T06:14:58.692977+00:00"
+}

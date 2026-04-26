@@ -1,0 +1,134 @@
+{
+  "dataset_quality_summary": {
+    "rows": 99441,
+    "columns": 40,
+    "general_assessment": "Large dataset with mixed data types and some quality issues",
+    "main_data_problems": [
+      "High missing rates in review comments (58.9-88.4%)",
+      "Missing delivery dates (1.8-3.0%)",
+      "Product info missing (2.2%)",
+      "Approval timestamps missing (0.16%)"
+    ]
+  },
+  "target_analysis": {
+    "target_column": "low_score",
+    "class_balance_summary": "Imbalanced (85.4% negative vs 14.6% positive)",
+    "recommended_metric_focus": [
+      "precision",
+      "recall",
+      "F1-score"
+    ]
+  },
+  "preprocessing_recommendations": {
+    "missing_values": [
+      "Impute missing delivery dates with order estimates",
+      "Drop review comment columns due to high missingness",
+      "Flag missing product info records"
+    ],
+    "outliers": [
+      "Cap extreme price/freight values (max $6735)",
+      "Handle zero-weight products",
+      "Normalize shipping dimensions"
+    ],
+    "categorical_encoding": [
+      "High-cardinality IDs (order/customer) should be hashed",
+      "One-hot encode payment types",
+      "Target encode seller locations"
+    ],
+    "datetime_handling": [
+      "Extract day/week/month from timestamps",
+      "Calculate delivery time deltas"
+    ],
+    "columns_to_drop": [
+      "review_comment_title",
+      "review_comment_message",
+      "review_score",
+      "review_id"
+    ]
+  },
+  "feature_engineering_plan": [
+    {
+      "feature_name": "delivery_delay_days",
+      "source_columns": [
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "logic": "Days between estimated and actual delivery",
+      "reason": "Late deliveries correlate with bad reviews",
+      "expected_type": "numeric",
+      "priority": "high",
+      "leakage_risk": "none"
+    },
+    {
+      "feature_name": "price_to_weight_ratio",
+      "source_columns": [
+        "price",
+        "product_weight_g"
+      ],
+      "logic": "price / (product_weight_g + 1)",
+      "reason": "Indicates premium vs commodity products",
+      "expected_type": "numeric",
+      "priority": "medium",
+      "leakage_risk": "none"
+    },
+    {
+      "feature_name": "payment_installment_ratio",
+      "source_columns": [
+        "payment_installments",
+        "payment_value"
+      ],
+      "logic": "payment_installments / payment_value",
+      "reason": "Financial burden may affect satisfaction",
+      "expected_type": "numeric",
+      "priority": "medium",
+      "leakage_risk": "none"
+    },
+    {
+      "feature_name": "seller_review_frequency",
+      "source_columns": [
+        "seller_id"
+      ],
+      "logic": "Count of historical transactions per seller",
+      "reason": "Experienced sellers may have better service",
+      "expected_type": "numeric",
+      "priority": "low",
+      "leakage_risk": "low"
+    },
+    {
+      "feature_name": "product_category_risk",
+      "source_columns": [
+        "product_category_name"
+      ],
+      "logic": "Historical low_score rate by category",
+      "reason": "Some categories inherently riskier",
+      "expected_type": "numeric",
+      "priority": "high",
+      "leakage_risk": "low"
+    }
+  ],
+  "separate_text_analysis_plan": {
+    "allowed_text_columns": [],
+    "recommended_actions": [
+      "Sentiment analysis on review comments (separate pipeline)",
+      "Complaint keyword detection"
+    ]
+  },
+  "instructions_for_next_llm": {
+    "goal": "Generate Python code that applies preprocessing and creates the proposed features.",
+    "must_create_features": [
+      "delivery_delay_days",
+      "price_to_weight_ratio",
+      "payment_installment_ratio"
+    ],
+    "must_exclude_columns": [
+      "review_score",
+      "review_comment_title",
+      "review_comment_message"
+    ],
+    "important_constraints": [
+      "No target leakage in feature creation",
+      "Handle datetime conversion properly",
+      "Account for class imbalance in sampling"
+    ]
+  }
+}

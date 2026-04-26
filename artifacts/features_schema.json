@@ -1,0 +1,338 @@
+[
+  {
+    "column": "order_id",
+    "sample_values": [
+      "e481f51cbdc54678b7cc49136f2d6af7",
+      "53cdb2fc8bc7dce0b6741e2150273451",
+      "47770eb9100c2d0c44946d9cf07ec65d"
+    ]
+  },
+  {
+    "column": "customer_id",
+    "sample_values": [
+      "9ef432eb6251297304e76186b10a928d",
+      "b0830fb4747a6c6d20dea0b8c802d7ef",
+      "41ce2a54c0b03bf3443c3d931a367089"
+    ]
+  },
+  {
+    "column": "order_status",
+    "sample_values": [
+      "delivered",
+      "delivered",
+      "delivered"
+    ]
+  },
+  {
+    "column": "order_purchase_timestamp",
+    "sample_values": [
+      "2017-10-02 10:56:33",
+      "2018-07-24 20:41:37",
+      "2018-08-08 08:38:49"
+    ]
+  },
+  {
+    "column": "order_approved_at",
+    "sample_values": [
+      "2017-10-02 11:07:15",
+      "2018-07-26 03:24:27",
+      "2018-08-08 08:55:23"
+    ]
+  },
+  {
+    "column": "order_delivered_carrier_date",
+    "sample_values": [
+      "2017-10-04 19:55:00",
+      "2018-07-26 14:31:00",
+      "2018-08-08 13:50:00"
+    ]
+  },
+  {
+    "column": "order_delivered_customer_date",
+    "sample_values": [
+      "2017-10-10 21:25:13",
+      "2018-08-07 15:27:45",
+      "2018-08-17 18:06:29"
+    ]
+  },
+  {
+    "column": "order_estimated_delivery_date",
+    "sample_values": [
+      "2017-10-18",
+      "2018-08-13",
+      "2018-09-04"
+    ]
+  },
+  {
+    "column": "customer_unique_id",
+    "sample_values": [
+      "7c396fd4830fd04220f754e42b4e5bff",
+      "af07308b275d755c9edb36a90c618231",
+      "3a653a41f6f9fc3d2a113cf8398680e8"
+    ]
+  },
+  {
+    "column": "customer_zip_code_prefix",
+    "sample_values": [
+      3149,
+      47813,
+      75265
+    ]
+  },
+  {
+    "column": "customer_city",
+    "sample_values": [
+      "sao paulo",
+      "barreiras",
+      "vianopolis"
+    ]
+  },
+  {
+    "column": "customer_state",
+    "sample_values": [
+      "SP",
+      "BA",
+      "GO"
+    ]
+  },
+  {
+    "column": "order_item_id",
+    "sample_values": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  {
+    "column": "product_id",
+    "sample_values": [
+      "87285b34884572647811a353c7ac498a",
+      "595fac2a385ac33a80bd5114aec74eb8",
+      "aa4383b373c6aca5d8797843e5594415"
+    ]
+  },
+  {
+    "column": "seller_id",
+    "sample_values": [
+      "3504c0cb71d7fa48d967e0e4c94d59d9",
+      "289cdb325fb7e7f891c38608bf9e0962",
+      "4869f7a5dfa277a7dca6462dcf3b52b2"
+    ]
+  },
+  {
+    "column": "shipping_limit_date",
+    "sample_values": [
+      "2017-10-06 11:07:15",
+      "2018-07-30 03:24:27",
+      "2018-08-13 08:55:23"
+    ]
+  },
+  {
+    "column": "price",
+    "sample_values": [
+      29.99,
+      118.7,
+      159.9
+    ]
+  },
+  {
+    "column": "freight_value",
+    "sample_values": [
+      8.72,
+      22.76,
+      19.22
+    ]
+  },
+  {
+    "column": "payment_sequential",
+    "sample_values": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  {
+    "column": "payment_type",
+    "sample_values": [
+      "credit_card",
+      "boleto",
+      "credit_card"
+    ]
+  },
+  {
+    "column": "payment_installments",
+    "sample_values": [
+      1.0,
+      1.0,
+      3.0
+    ]
+  },
+  {
+    "column": "payment_value",
+    "sample_values": [
+      18.12,
+      141.46,
+      179.12
+    ]
+  },
+  {
+    "column": "review_creation_date",
+    "sample_values": [
+      "2017-10-11 00:00:00",
+      "2018-08-08 00:00:00",
+      "2018-08-18 00:00:00"
+    ]
+  },
+  {
+    "column": "review_answer_timestamp",
+    "sample_values": [
+      "2017-10-12 03:43:48",
+      "2018-08-08 18:37:50",
+      "2018-08-22 19:07:58"
+    ]
+  },
+  {
+    "column": "product_category_name",
+    "sample_values": [
+      "utilidades_domesticas",
+      "perfumaria",
+      "automotivo"
+    ]
+  },
+  {
+    "column": "product_name_lenght",
+    "sample_values": [
+      40.0,
+      29.0,
+      46.0
+    ]
+  },
+  {
+    "column": "product_description_lenght",
+    "sample_values": [
+      268.0,
+      178.0,
+      232.0
+    ]
+  },
+  {
+    "column": "product_photos_qty",
+    "sample_values": [
+      4.0,
+      1.0,
+      1.0
+    ]
+  },
+  {
+    "column": "product_weight_g",
+    "sample_values": [
+      500.0,
+      400.0,
+      420.0
+    ]
+  },
+  {
+    "column": "product_length_cm",
+    "sample_values": [
+      19.0,
+      19.0,
+      24.0
+    ]
+  },
+  {
+    "column": "product_height_cm",
+    "sample_values": [
+      8.0,
+      13.0,
+      19.0
+    ]
+  },
+  {
+    "column": "product_width_cm",
+    "sample_values": [
+      13.0,
+      19.0,
+      21.0
+    ]
+  },
+  {
+    "column": "seller_zip_code_prefix",
+    "sample_values": [
+      9350.0,
+      31570.0,
+      14840.0
+    ]
+  },
+  {
+    "column": "seller_city",
+    "sample_values": [
+      "maua",
+      "belo horizonte",
+      "guariba"
+    ]
+  },
+  {
+    "column": "seller_state",
+    "sample_values": [
+      "SP",
+      "SP",
+      "SP"
+    ]
+  },
+  {
+    "column": "low_score",
+    "sample_values": [
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "column": "product_info_missing_flag",
+    "sample_values": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "column": "delivery_delay_days",
+    "sample_values": [
+      -7.107488425925926,
+      -5.355729166666666,
+      -17.245497685185185
+    ]
+  },
+  {
+    "column": "price_to_weight_ratio",
+    "sample_values": [
+      0.0598602794411177,
+      0.2960099750623441,
+      0.3798099762470309
+    ]
+  },
+  {
+    "column": "payment_installment_ratio",
+    "sample_values": [
+      0.0551876379690949,
+      0.0070691361515622,
+      0.0167485484591335
+    ]
+  },
+  {
+    "column": "seller_review_frequency",
+    "sample_values": [
+      40.0,
+      56.0,
+      1081.0
+    ]
+  },
+  {
+    "column": "product_category_risk",
+    "sample_values": [
+      0.1138554216867469,
+      0.1348353552859618,
+      0.1452897555616588
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "script_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/generated_code/ML.py",
+  "args": [],
+  "returncode": 0,
+  "success": true,
+  "stdout": "Loading dataset...\nSplitting data...\nTraining models...\nDone: logistic_regression\nDone: random_forest\nDone: decision_tree\nBest model: decision_tree\nSaved metrics, predictions, and model.\n",
+  "stderr": "/Users/dezurn/Library/Python/3.9/lib/python/site-packages/sklearn/linear_model/_linear_loss.py:209: RuntimeWarning: divide by zero encountered in matmul\n  norm2_w = weights @ weights if weights.ndim == 1 else squared_norm(weights)\n/Users/dezurn/Library/Python/3.9/lib/python/site-packages/sklearn/linear_model/_linear_loss.py:209: RuntimeWarning: overflow encountered in matmul\n  norm2_w = weights @ weights if weights.ndim == 1 else squared_norm(weights)\n/Users/dezurn/Library/Python/3.9/lib/python/site-packages/sklearn/linear_model/_linear_loss.py:209: RuntimeWarning: invalid value encountered in matmul\n  norm2_w = weights @ weights if weights.ndim == 1 else squared_norm(weights)\n/Users/dezurn/Library/Python/3.9/lib/python/site-packages/sklearn/linear_model/_logistic.py:465: ConvergenceWarning: lbfgs failed to converge (status=1):\nSTOP: TOTAL NO. of ITERATIONS REACHED LIMIT.\n\nIncrease the number of iterations (max_iter) or scale the data as shown in:\n    https://scikit-learn.org/stable/modules/preprocessing.html\nPlease also refer to the documentation for alternative solver options:\n    https://scikit-learn.org/stable/modules/linear_model.html#logistic-regression\n  n_iter_i = _check_optimize_result(\n",
+  "started_at_utc": "2026-04-26T07:47:44.470140+00:00",
+  "finished_at_utc": "2026-04-26T07:49:54.497895+00:00"
+}
