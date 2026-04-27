@@ -51,7 +51,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -8336,
+        -8304,
         672
       ],
       "id": "33c43065-6e4e-47d7-821d-4556eb554a38",
@@ -92,12 +92,15 @@
       "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8000/schema/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source_dir\": \"datasets\",\n  \"files\": [\n    \"olist_customers_dataset.csv\",\n    \"olist_geolocation_dataset.csv\",\n    \"olist_order_items_dataset.csv\",\n    \"olist_order_payments_dataset.csv\",\n    \"olist_order_reviews_dataset.csv\",\n    \"olist_orders_dataset.csv\",\n    \"olist_products_dataset.csv\",\n    \"olist_sellers_dataset.csv\"],\n  \"output_filename\": \"datasets_schema.json\",\n  \"timeout_seconds\": 300\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -9952,
+        -9776,
         672
       ],
       "id": "d867938a-f22b-4152-b5ca-9a561ecfa95d",
@@ -105,13 +108,26 @@
     },
     {
       "parameters": {
-        "url": "http://127.0.0.1:8000/schema",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filename",
+              "value": "datasets_schema.json"
+            },
+            {
+              "name": "target_dir",
+              "value": "artifacts"
+            }
+          ]
+        },
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -9680,
+        -9584,
         672
       ],
       "id": "9f05cee2-8853-4a48-b71f-1b1edc942fec",
@@ -677,7 +693,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "final_dataset_schema.json"
+              "value": "final_dataset_schema"
             },
             {
               "name": "target_dir",
@@ -726,7 +742,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "eda_result.json"
+              "value": "eda_result"
             },
             {
               "name": "target_dir",
@@ -864,7 +880,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "eda_analysis.json"
+              "value": "eda_analysis"
             },
             {
               "name": "target_dir",
@@ -891,7 +907,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "features_schema.json"
+              "value": "features_schema"
             },
             {
               "name": "target_dir",
@@ -942,7 +958,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "eda_analysis.json"
+              "value": "eda_analysis"
             },
             {
               "name": "target_dir",
@@ -969,7 +985,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "features_schema.json"
+              "value": "features_schema"
             },
             {
               "name": "target_dir",
@@ -996,7 +1012,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "model_metrics.json"
+              "value": "model_metrics"
             },
             {
               "name": "target_dir",
@@ -1157,97 +1173,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -11008,
+        -9984,
         672
       ],
       "id": "bd19653d-09a3-43f6-af55-1282c459e908",
       "name": "Инициализируем память запуска"
-    },
-    {
-      "parameters": {
-        "url": "http://127.0.0.1:8000/json-file",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "filename",
-              "value": "best_model_meta.json"
-            },
-            {
-              "name": "target_dir",
-              "value": "memory"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        -10800,
-        672
-      ],
-      "id": "52dc906e-7761-4ace-b8c1-1c82c07e629c",
-      "name": "Загружаем best_model_meta",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nstaticData.agent_memory = staticData.agent_memory || {};\nstaticData.agent_memory.best_model_meta = inputJson.content ?? null;\n\nreturn [{ json: inputJson }];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -10592,
-        672
-      ],
-      "id": "91772a2e-88df-4a96-ac62-7f8f055dc3a7",
-      "name": "Запоминаем best_model_meta"
-    },
-    {
-      "parameters": {
-        "url": "http://127.0.0.1:8000/json-file",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "run_history",
-              "value": "memory"
-            },
-            {
-              "name": "target_dir",
-              "value": "memory"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        -10384,
-        672
-      ],
-      "id": "35a0ed06-d3ac-42a6-8864-37bb5516254b",
-      "name": "Загружаем run_history",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nstaticData.agent_memory = staticData.agent_memory || {};\nstaticData.agent_memory.run_history = Array.isArray(inputJson.content)\n  ? inputJson.content\n  : [];\n\nreturn [{ json: inputJson }];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -10176,
-        672
-      ],
-      "id": "7ab4d95b-c316-4dc2-a534-447600d930da",
-      "name": "Запоминаем run_history"
     },
     {
       "parameters": {
@@ -1630,7 +1560,7 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -11216,
+        -10192,
         672
       ],
       "id": "a29bf677-e976-44fc-9681-566c9cd7bdd9",
@@ -2288,50 +2218,6 @@
       "main": [
         [
           {
-            "node": "Загружаем best_model_meta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Загружаем best_model_meta": {
-      "main": [
-        [
-          {
-            "node": "Запоминаем best_model_meta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Запоминаем best_model_meta": {
-      "main": [
-        [
-          {
-            "node": "Загружаем run_history",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Загружаем run_history": {
-      "main": [
-        [
-          {
-            "node": "Запоминаем run_history",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Запоминаем run_history": {
-      "main": [
-        [
-          {
             "node": "Генерация схемы",
             "type": "main",
             "index": 0
@@ -2612,7 +2498,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "7df8cf1b-f27c-4577-be69-33cc2b1a0fca",
+  "versionId": "00f86501-5908-4038-b15d-42dd730fa38a",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "b624faf4588a8fef7678f16488c91692c14fa9edcc227fb62be758dc326c37dd"

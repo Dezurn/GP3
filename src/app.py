@@ -4,7 +4,7 @@ import json
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -34,257 +34,69 @@ REQUIRED_CSV_FILES = [
 
 ensure_directories()
 
+app = FastAPI(title="n8n Code Runner")
+
 
 class GeneratedCodeRequest(BaseModel):
-    code: str = Field(..., description="Python code to save.")
-    filename: str = Field(..., description="Filename inside generated_code.")
+    code: str
+    filename: str
 
 
 class RunScriptRequest(BaseModel):
-    filename: str = Field(..., description="Script filename inside generated_code.")
-    args: List[str] = Field(default_factory=list, description="Optional CLI args.")
-    timeout_seconds: int = Field(default=300, ge=1, le=3600)
+    filename: str
+    args: list[str] = Field(default_factory=list)
+    timeout_seconds: int = 300
 
 
-class SchemaGenerationRequest(BaseModel):
-    source_dir: Optional[str] = Field(
-        default=None,
-        description="Optional project-relative directory containing CSV files. Defaults to the raw dataset directory.",
-    )
-    files: Optional[List[str]] = Field(
-        default=None,
-        description="Optional CSV filenames inside the selected source directory.",
-    )
-    output_filename: str = Field(
-        default="schema.json",
-        description="Output JSON filename inside artifacts.",
-    )
-    timeout_seconds: int = Field(default=300, ge=1, le=3600)
+class SchemaRequest(BaseModel):
+    source_dir: Optional[str] = None
+    files: Optional[list[str]] = None
+    output_filename: str = "schema.json"
+    timeout_seconds: int = 300
 
 
-class SaveJsonRequest(BaseModel):
-    filename: str = Field(..., description="JSON filename to save.")
-    content: Any = Field(..., description="JSON-serializable payload.")
-    target_dir: str = Field(
-        default="artifacts",
-        description="One of: artifacts, memory, logs.",
-    )
+class JsonFileRequest(BaseModel):
+    filename: str
+    content: Any
+    target_dir: str = "artifacts"
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def write_generated_code(code: str, filename: str) -> Path:
-    path = GENERATED_CODE_DIR / filename
-    path.write_text(code, encoding="utf-8")
-    return path
-
-
-def resolve_json_target_dir(target_dir: str) -> Path:
-    allowed_dirs = {
-        "artifacts": ARTIFACTS_DIR,
-        "memory": MEMORY_DIR,
-        "logs": LOGS_DIR,
-    }
-    if target_dir not in allowed_dirs:
-        raise ValueError("target_dir must be one of: artifacts, memory, logs")
-    return allowed_dirs[target_dir]
-
-
-def write_json_file(content: Any, filename: str, target_dir: str = "artifacts") -> Path:
-    directory = resolve_json_target_dir(target_dir)
-    safe_name = Path(filename).name
-    if not safe_name.endswith(".json"):
-        safe_name = f"{safe_name}.json"
-
-    path = directory / safe_name
-    path.write_text(
-        json.dumps(content, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    return path
-
-
-def read_json_file(filename: str, target_dir: str = "artifacts") -> Dict[str, Any]:
-    directory = resolve_json_target_dir(target_dir)
-    safe_name = Path(filename).name
-    if not safe_name.endswith(".json"):
-        safe_name = f"{safe_name}.json"
-
-    path = directory / safe_name
-    if not path.exists():
-        raise FileNotFoundError(f"JSON file not found: {path}")
-
-    return {
-        "path": str(path),
-        "target_dir": target_dir,
-        "filename": safe_name,
-        "content": json.loads(path.read_text(encoding="utf-8")),
-    }
-
-
-def resolve_python_target_dir(target_dir: str) -> Path:
-    allowed_dirs = {
-        "generated_code": GENERATED_CODE_DIR,
-        "scripts": SCRIPTS_DIR,
-    }
-    if target_dir not in allowed_dirs:
-        raise ValueError("target_dir must be one of: generated_code, scripts")
-    return allowed_dirs[target_dir]
-
-
-def read_python_file(filename: str, target_dir: str = "generated_code") -> Dict[str, Any]:
-    directory = resolve_python_target_dir(target_dir)
-    safe_name = Path(filename).name
-    if not safe_name.endswith(".py"):
-        safe_name = f"{safe_name}.py"
-
-    path = directory / safe_name
-    if not path.exists():
-        raise FileNotFoundError(f"Python file not found: {path}")
-
-    return {
-        "path": str(path),
-        "target_dir": target_dir,
-        "filename": safe_name,
-        "content": path.read_text(encoding="utf-8"),
-    }
-
-
-def list_required_files_status() -> Dict[str, Any]:
-    missing = [name for name in REQUIRED_CSV_FILES if not (DATA_DIR / name).exists()]
-    return {
-        "ok": not missing,
-        "raw_dataset_dir": str(DATA_DIR),
-        "data_dir": str(DATA_DIR),
-        "required_files": REQUIRED_CSV_FILES,
-        "missing_files": missing,
-    }
-
-
-def save_run_log(payload: Dict[str, Any], log_name: str) -> Path:
-    path = LOGS_DIR / log_name
+def save_log(payload: dict, name: str) -> Path:
+    path = LOGS_DIR / name
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
 
 
-def resolve_schema_source_dir(source_dir: Optional[str] = None) -> Path:
-    if not source_dir:
-        return DATA_DIR
-
-    requested_path = Path(source_dir)
-    if requested_path.is_absolute() or ".." in requested_path.parts:
-        raise ValueError(f"Unsafe schema source directory: {source_dir}")
-
-    resolved_path = (BASE_DIR / requested_path).resolve()
-    try:
-        resolved_path.relative_to(BASE_DIR.resolve())
-    except ValueError as exc:
-        raise ValueError(f"Schema source directory must be inside project root: {source_dir}") from exc
-
-    if not resolved_path.exists() or not resolved_path.is_dir():
-        raise FileNotFoundError(f"Schema source directory not found: {resolved_path}")
-
-    return resolved_path
+def safe_name(filename: str, suffix: Optional[str] = None) -> str:
+    name = Path(filename).name
+    if name != filename or not name:
+        raise ValueError(f"Unsafe filename: {filename}")
+    return name if suffix is None or name.endswith(suffix) else f"{name}{suffix}"
 
 
-def validate_csv_filenames(files: Optional[List[str]], source_dir: Path) -> List[str]:
-    if not files:
-        return []
-
-    selected_files: List[str] = []
-    for filename in files:
-        path = Path(filename)
-        if (
-            path.name != filename
-            or path.is_absolute()
-            or ".." in path.parts
-            or path.suffix.lower() != ".csv"
-        ):
-            raise ValueError(f"Unsafe CSV filename: {filename}")
-
-        file_path = source_dir / filename
-        if not file_path.exists() or not file_path.is_file():
-            raise FileNotFoundError(f"CSV file not found: {file_path}")
-
-        selected_files.append(filename)
-
-    return selected_files
+def project_dir(dirname: Optional[str], default: Path = DATA_DIR) -> Path:
+    if not dirname:
+        return default
+    path = Path(dirname)
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError(f"Unsafe directory: {dirname}")
+    resolved = (BASE_DIR / path).resolve()
+    if not resolved.is_dir() or not resolved.is_relative_to(BASE_DIR.resolve()):
+        raise FileNotFoundError(f"Directory not found inside project: {dirname}")
+    return resolved
 
 
-def resolve_schema_output_path(output_filename: str) -> Path:
-    output_path = Path(output_filename)
-    if (
-        output_path.name != output_filename
-        or output_path.is_absolute()
-        or ".." in output_path.parts
-    ):
-        raise ValueError(f"Unsafe schema output filename: {output_filename}")
-
-    safe_name = output_path.name
-    if not safe_name.endswith(".json"):
-        safe_name = f"{safe_name}.json"
-
-    return ARTIFACTS_DIR / safe_name
+def mapped_dir(name: str, mapping: dict[str, Path]) -> Path:
+    if name not in mapping:
+        raise ValueError(f"target_dir must be one of: {', '.join(mapping)}")
+    return mapping[name]
 
 
-def execute_script(filename: str, args: Optional[List[str]] = None, timeout_seconds: int = 300) -> Dict[str, Any]:
-    script_path = GENERATED_CODE_DIR / filename
-    if not script_path.exists():
-        raise FileNotFoundError(f"Script not found: {script_path}")
-
-    started_at = utc_now()
-    result = subprocess.run(
-        ["python3", str(script_path), *(args or [])],
-        cwd=BASE_DIR,
-        capture_output=True,
-        text=True,
-        timeout=timeout_seconds,
-    )
-    finished_at = utc_now()
-
-    payload = {
-        "script_path": str(script_path),
-        "args": args or [],
-        "returncode": result.returncode,
-        "success": result.returncode == 0,
-        "stdout": result.stdout,
-        "stderr": result.stderr,
-        "started_at_utc": started_at,
-        "finished_at_utc": finished_at,
-    }
-    log_path = save_run_log(payload, f"{script_path.stem}_{int(datetime.now().timestamp())}.json")
-    payload["log_path"] = str(log_path)
-    return payload
-
-
-def generate_csv_schema(
-    source_dir: Optional[str] = None,
-    files: Optional[List[str]] = None,
-    output_filename: str = "schema.json",
-    timeout_seconds: int = 300,
-) -> Dict[str, Any]:
-    script_path = SCRIPTS_DIR / "schema_extractor.py"
-    if not script_path.exists():
-        raise FileNotFoundError(f"Schema extractor not found: {script_path}")
-
-    schema_source_dir = resolve_schema_source_dir(source_dir)
-    requested_files = validate_csv_filenames(files, schema_source_dir)
-    selected_files = requested_files or sorted(path.name for path in schema_source_dir.glob("*.csv"))
-    output_path = resolve_schema_output_path(output_filename)
-
-    command = [
-        "python3",
-        str(script_path),
-        "--data-dir",
-        str(schema_source_dir),
-        "--output",
-        str(output_path),
-    ]
-    if requested_files:
-        command.extend(["--files", *requested_files])
-
+def run_python(command: list[str], timeout_seconds: int, log_prefix: str) -> dict:
     started_at = utc_now()
     result = subprocess.run(
         command,
@@ -293,41 +105,27 @@ def generate_csv_schema(
         text=True,
         timeout=timeout_seconds,
     )
-    finished_at = utc_now()
-
     payload = {
-        "script_path": str(script_path),
-        "source_dir": str(schema_source_dir),
-        "selected_files": selected_files,
-        "output_path": str(output_path),
+        "script_path": command[1],
+        "args": command[2:],
         "returncode": result.returncode,
-        "success": result.returncode == 0 and output_path.exists(),
+        "success": result.returncode == 0,
         "stdout": result.stdout,
         "stderr": result.stderr,
         "started_at_utc": started_at,
-        "finished_at_utc": finished_at,
+        "finished_at_utc": utc_now(),
     }
-    log_path = save_run_log(payload, f"schema_generation_{int(datetime.now().timestamp())}.json")
-    payload["log_path"] = str(log_path)
+    payload["log_path"] = str(save_log(payload, f"{log_prefix}_{int(datetime.now().timestamp())}.json"))
     return payload
 
 
-def load_schema_json() -> Any:
-    if not SCHEMA_OUTPUT_PATH.exists():
-        raise FileNotFoundError(f"Schema file not found: {SCHEMA_OUTPUT_PATH}")
-    return json.loads(SCHEMA_OUTPUT_PATH.read_text(encoding="utf-8"))
-
-
-app = FastAPI(title="n8n Code Runner")
-
-
 @app.get("/")
-def root() -> Dict[str, str]:
+def root() -> dict:
     return {"status": "ok", "service": "n8n-code-runner"}
 
 
 @app.get("/config")
-def get_config() -> Dict[str, Any]:
+def get_config() -> dict:
     return {
         "base_dir": str(BASE_DIR),
         "raw_dataset_dir": str(DATA_DIR),
@@ -343,42 +141,64 @@ def get_config() -> Dict[str, Any]:
 
 
 @app.get("/health/datasets")
-def dataset_health() -> Dict[str, Any]:
-    return list_required_files_status()
+def dataset_health() -> dict:
+    missing = [name for name in REQUIRED_CSV_FILES if not (DATA_DIR / name).exists()]
+    return {
+        "ok": not missing,
+        "raw_dataset_dir": str(DATA_DIR),
+        "data_dir": str(DATA_DIR),
+        "required_files": REQUIRED_CSV_FILES,
+        "missing_files": missing,
+    }
 
 
 @app.post("/schema/generate")
-def generate_schema(request: Optional[SchemaGenerationRequest] = Body(default=None)) -> Dict[str, Any]:
-    schema_request = request or SchemaGenerationRequest()
+def generate_schema(request: Optional[SchemaRequest] = Body(default=None)) -> dict:
+    request = request or SchemaRequest()
     try:
-        return generate_csv_schema(
-            source_dir=schema_request.source_dir,
-            files=schema_request.files,
-            output_filename=schema_request.output_filename,
-            timeout_seconds=schema_request.timeout_seconds,
+        source_dir = project_dir(request.source_dir)
+        files = [safe_name(filename, ".csv") for filename in request.files or []]
+        output_path = ARTIFACTS_DIR / safe_name(request.output_filename, ".json")
+        command = [
+            "python3",
+            str(SCRIPTS_DIR / "schema_extractor.py"),
+            "--data-dir",
+            str(source_dir),
+            "--output",
+            str(output_path),
+        ]
+        if files:
+            command.extend(["--files", *files])
+
+        payload = run_python(command, request.timeout_seconds, "schema_generation")
+        payload.update(
+            {
+                "source_dir": str(source_dir),
+                "selected_files": files or sorted(path.name for path in source_dir.glob("*.csv")),
+                "output_path": str(output_path),
+                "success": payload["success"] and output_path.exists(),
+            }
         )
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return payload
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(status_code=408, detail=f"Schema generation timed out: {exc}") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.get("/schema")
-def get_schema() -> Dict[str, Any]:
-    try:
-        schema = load_schema_json()
-        return {"schemas": schema}
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+def get_schema() -> dict:
+    if not SCHEMA_OUTPUT_PATH.exists():
+        raise HTTPException(status_code=404, detail=f"Schema file not found: {SCHEMA_OUTPUT_PATH}")
+    return {"schemas": json.loads(SCHEMA_OUTPUT_PATH.read_text(encoding="utf-8"))}
 
 
 @app.post("/generated-code")
-def save_generated_code(request: GeneratedCodeRequest) -> Dict[str, str]:
-    path = write_generated_code(request.code, request.filename)
+def save_generated_code(request: GeneratedCodeRequest) -> dict:
+    path = GENERATED_CODE_DIR / safe_name(request.filename, ".py")
+    path.write_text(request.code, encoding="utf-8")
     return {"status": "saved", "path": str(path)}
 
 
@@ -387,93 +207,81 @@ def save_json_file(
     body: Any = Body(...),
     filename: Optional[str] = Query(default=None),
     target_dir: str = Query(default="artifacts"),
-) -> Dict[str, str]:
+) -> dict:
     try:
-        if isinstance(body, dict) and "filename" in body and "content" in body:
-            request = SaveJsonRequest(**body)
-            content = request.content
-            target_filename = request.filename
-            target_directory = request.target_dir
-        else:
-            if filename is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="filename is required when sending raw JSON body",
-                )
-            content = body
-            target_filename = filename
-            target_directory = target_dir
+        request = JsonFileRequest(**body) if isinstance(body, dict) and {"filename", "content"} <= body.keys() else None
+        content = request.content if request else body
+        name = request.filename if request else filename
+        directory = request.target_dir if request else target_dir
+        if name is None:
+            raise ValueError("filename is required when sending a raw JSON body")
 
-        path = write_json_file(
-            content=content,
-            filename=target_filename,
-            target_dir=target_directory,
+        path = mapped_dir(directory, {"artifacts": ARTIFACTS_DIR, "memory": MEMORY_DIR, "logs": LOGS_DIR}) / safe_name(
+            name, ".json"
         )
+        path.write_text(json.dumps(content, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"status": "saved", "path": str(path)}
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except TypeError as exc:
         raise HTTPException(status_code=400, detail=f"Content is not JSON serializable: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/json-file")
-def get_json_file(
-    filename: str = Query(..., description="JSON filename to read."),
-    target_dir: str = Query(default="artifacts", description="One of: artifacts, memory, logs."),
-) -> Dict[str, Any]:
+def get_json_file(filename: str, target_dir: str = "artifacts") -> dict:
     try:
-        return read_json_file(filename=filename, target_dir=target_dir)
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        name = safe_name(filename, ".json")
+        path = mapped_dir(target_dir, {"artifacts": ARTIFACTS_DIR, "memory": MEMORY_DIR, "logs": LOGS_DIR}) / name
+        if not path.exists():
+            raise FileNotFoundError(f"JSON file not found: {path}")
+        return {
+            "path": str(path),
+            "target_dir": target_dir,
+            "filename": name,
+            "content": json.loads(path.read_text(encoding="utf-8")),
+        }
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/python-file")
-def get_python_file(
-    filename: str = Query(..., description="Python filename to read."),
-    target_dir: str = Query(
-        default="generated_code",
-        description="One of: generated_code, scripts.",
-    ),
-) -> Dict[str, Any]:
+def get_python_file(filename: str, target_dir: str = "generated_code") -> dict:
     try:
-        return read_python_file(filename=filename, target_dir=target_dir)
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        name = safe_name(filename, ".py")
+        path = mapped_dir(target_dir, {"generated_code": GENERATED_CODE_DIR, "scripts": SCRIPTS_DIR}) / name
+        if not path.exists():
+            raise FileNotFoundError(f"Python file not found: {path}")
+        return {"path": str(path), "target_dir": target_dir, "filename": name, "content": path.read_text(encoding="utf-8")}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/run-script")
-def run_script(request: RunScriptRequest) -> Dict[str, Any]:
+def run_script(request: RunScriptRequest) -> dict:
+    script_path = GENERATED_CODE_DIR / safe_name(request.filename, ".py")
+    if not script_path.exists():
+        raise HTTPException(status_code=404, detail=f"Script not found: {script_path}")
+
     try:
-        return execute_script(
-            filename=request.filename,
-            args=request.args,
-            timeout_seconds=request.timeout_seconds,
-        )
-    except FileNotFoundError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return run_python(["python3", str(script_path), *request.args], request.timeout_seconds, script_path.stem)
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(status_code=408, detail=f"Script timed out: {exc}") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.get("/files/generated")
-def list_generated_files() -> Dict[str, List[str]]:
-    files = sorted(path.name for path in GENERATED_CODE_DIR.glob("*.py"))
-    return {"files": files}
+def list_generated_files() -> dict:
+    return {"files": sorted(path.name for path in GENERATED_CODE_DIR.glob("*.py"))}
 
 
 @app.get("/files/artifacts")
-def list_artifact_files() -> Dict[str, List[str]]:
-    files = sorted(path.name for path in ARTIFACTS_DIR.iterdir() if path.is_file())
-    return {"files": files}
+def list_artifact_files() -> dict:
+    return {"files": sorted(path.name for path in ARTIFACTS_DIR.iterdir() if path.is_file())}
 
 
 @app.get("/files/logs")
-def list_log_files() -> Dict[str, List[str]]:
-    files = sorted(path.name for path in LOGS_DIR.iterdir() if path.is_file())
-    return {"files": files}
+def list_log_files() -> dict:
+    return {"files": sorted(path.name for path in LOGS_DIR.iterdir() if path.is_file())}
