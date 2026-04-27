@@ -156,26 +156,6 @@
     {
       "parameters": {
         "model": "openai/gpt-5.3-codex",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        -7008,
-        1344
-      ],
-      "id": "8d64cef1-1244-441e-8b19-090cf3f6a87b",
-      "name": "qwen1",
-      "credentials": {
-        "openRouterApi": {
-          "id": "7BTz6CVYGFyQBpX8",
-          "name": "OpenRouter account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "model": "openai/gpt-5.3-codex",
         "options": {
           "maxTokens": 4000
         }
@@ -250,14 +230,14 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=",
+        "text": "=You are a Python Code Validation and Debugging Agent.\nYour task is to analyze a broken merge pipeline and produce a corrected version of the code.\nInput:\nmerge_plan JSON and Python script: \n{{ $json.text }}\nTasks:\n1. Validation (Causal Analysis)\nCarefully analyze the provided code and identify why the merge pipeline is broken.\nCheck for:\nIncorrect join keys\nWrong join types (not matching merge_plan)\nMissing or extra rows after merge\nDuplicate handling errors (order_id logic)\nUnexpected NaN values after joins\nIncorrect file loading\nViolations of merge_plan instructions\nViolations of constraints from config usage\nExplain root causes of the failure (not just symptoms).\n2. Self-Check (Critical Validation)\nBefore generating the fix, verify:\nDoes the logic strictly follow merge_plan?\nAre all constraints respected?\nIs the script minimal and not overengineered?\n3. Code Fix (Final Output)\nGenerate a fully corrected version of the script.\nRequirements:\nFollow ALL original generation rules\nKeep code as simple as possible\nFix only what is necessary\nPreserve structure where possible\nDo not introduce new abstractions\nOutput format:\nReturn ONLY Python code.\nNo markdown.\nNo explanations.\nStrict Rules (must follow):\nNo classes\nNo overengineering\nNo additional features\nOnly pandas, pathlib, sys, json if needed\nMust strictly follow merge_plan\nMust use config.py exactly as defined\nMust handle duplicates using:\n groupby(\"order_id\").first().reset_index()\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -7008,
-        1024
+        -6784,
+        1136
       ],
       "id": "5aa60290-c94e-49a4-9c20-414fc519263c",
       "name": "Обработка ошибки"
@@ -292,26 +272,6 @@
       ],
       "id": "c6b968a4-a126-41be-b4ff-1e7d861a8dde",
       "name": "Сохраняем код локально1"
-    },
-    {
-      "parameters": {
-        "model": "qwen/qwen3-coder-30b-a3b-instruct",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        -5072,
-        1040
-      ],
-      "id": "7f1cd52f-befa-4c33-8580-7465b0d73c2e",
-      "name": "qwen",
-      "credentials": {
-        "openRouterApi": {
-          "id": "7BTz6CVYGFyQBpX8",
-          "name": "OpenRouter account 2"
-        }
-      }
     },
     {
       "parameters": {
@@ -368,14 +328,14 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=",
+        "text": "=You are a Python EDA Validation and Debugging Agent.\nYour task is to analyze a broken or incorrect EDA script and produce a corrected version of the code.\nInput:\nEDA_task JSON and Python script: \n{{ $json.text }}\nTasks:\n1. Validation (Causal Analysis)\nCarefully analyze the provided EDA script.\nCheck for:\nIncorrect loading of dataset (must use ARTIFACTS_DIR / \"final_dataset.csv\")\nMissing or incorrect handling of NaN values\nwrong or useless metrics \nlack of key EDA steps:\nbasic statistics\nmissing values analysis\ndistributions (numeric) \ncategorical overview\nincorrect work with data types\nerrors in saving the result (not in JSON or incorrect structure)\nviolation of requirements (too complex code, unnecessary abstractions) \nExplain root causes of the issues.\n2. Self-Check (Critical Validation)\nBefore generating the fix, verify:\nDoes the script produce meaningful EDA (not trivial)?\nIs the logic simple and aligned with constraints?\nAre all requirements satisfied?\n3. Code Fix (Final Output)\nGenerate a fully corrected EDA script.\nRequirements:\nLoad dataset from:\n ARTIFACTS_DIR / \"final_dataset.csv\"\nSave output to:\n ARTIFACTS_DIR / \"eda_result.json\"\nKeep code simple and readable\nInclude meaningful EDA:\nshape of dataset\nmissing values\nbasic statistics\nnumeric distributions (summary level)\ncategorical summaries\nOutput must be structured JSON\nOutput format:\nReturn ONLY Python code.\nNo markdown.\nNo explanations.\nStrict Rules (must follow):\nNo classes\nNo overengineering\nNo complex frameworks\nUse only pandas, pathlib, sys, json\nMust use config import exactly as defined\nMust return structured JSON\nCode must be minimal but meaningful\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -5072,
-        848
+        -4800,
+        1136
       ],
       "id": "b449314b-c191-4ed9-9b8c-ed3ab58a0eb9",
       "name": "Обработка ошибки1"
@@ -417,7 +377,7 @@
     },
     {
       "parameters": {
-        "jsCode": "let code = $json.text;\n\ncode = code\n  .replace(/^```python\\s*/i, '')\n  .replace(/^```\\s*/i, '')\n  .replace(/```$/i, '')\n  .trim();\n\nreturn [\n  {\n    json: {\n      filename: \"generated_features.py\",\n      code: code\n    }\n  }\n];"
+        "jsCode": "const items = $input.all();\n\nconst codeItem = items.find(i => i.json.filename === \"generated_features.py\" && i.json.code);\n\nconst errorItem = items.find(i =>\n  i.json.stderr !== undefined ||\n  i.json.returncode !== undefined ||\n  i.json.memory_snapshot !== undefined\n);\n\nreturn [\n  {\n    json: {\n      filename: \"generated_features.py\",\n      text: `Current code generated_features.py:\n${codeItem?.json?.code || \"\"}\n\nExecution result:\nreturncode: ${errorItem?.json?.returncode ?? null}\n\nstderr:\n${errorItem?.json?.stderr || \"\"}\n\nstdout:\n${errorItem?.json?.stdout || \"\"}\n\nlog_path:\n${errorItem?.json?.log_path || \"\"}\n\nAgent memory:\n${JSON.stringify(errorItem?.json?.memory_snapshot || {}, null, 2)}`\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -445,26 +405,6 @@
       ],
       "id": "97ad3cdb-02b6-4680-b49b-efeee18b65e4",
       "name": "Сохраняем код локально2"
-    },
-    {
-      "parameters": {
-        "model": "qwen/qwen3-coder-30b-a3b-instruct",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        -2448,
-        880
-      ],
-      "id": "628eccfa-aba4-4ddb-a0a7-8b54b281ba4c",
-      "name": "qwen4",
-      "credentials": {
-        "openRouterApi": {
-          "id": "7BTz6CVYGFyQBpX8",
-          "name": "OpenRouter account 2"
-        }
-      }
     },
     {
       "parameters": {
@@ -567,26 +507,6 @@
       ],
       "id": "900575ef-1e90-4891-96aa-6533dcf6f5ee",
       "name": "Сохраняем код локально3"
-    },
-    {
-      "parameters": {
-        "model": "qwen/qwen3-coder-30b-a3b-instruct",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        416,
-        832
-      ],
-      "id": "bc2ed884-8a4c-4960-bed1-44adf2b6c99c",
-      "name": "qwen5",
-      "credentials": {
-        "openRouterApi": {
-          "id": "7BTz6CVYGFyQBpX8",
-          "name": "OpenRouter account 2"
-        }
-      }
     },
     {
       "parameters": {
@@ -1139,14 +1059,14 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=",
+        "text": "=You are a Python Feature Engineering Validation and Debugging Agent.\nYour task is to analyze a broken or incorrect feature engineering script and produce a corrected version of the code.\nfeature_engineering_plan JSON and Python script: \n{{ $json.text }}\nTasks:\n1. Validation (Causal Analysis)\nCarefully analyze the provided feature engineering script.\nCheck for:\nViolations of feature_engineering_plan (extra or missing transformations)\nIncorrect column usage (using columns not present in dataset)\nTarget leakage (using target-related columns in features)\nIncorrect handling of missing values\nDivision by zero issues\nWrong logic in feature creation (incorrect formulas, conditions, np.select misuse)\nMixing data types incorrectly (e.g., strings with numeric defaults)\nFailure to drop specified columns\nIncorrect file usage (must read from final_dataset.csv and save to features_dataset.csv)\nOvercomplicated or unnecessary abstractions\nViolations of constraints (EDA, modeling, frameworks, etc.)\nExplain root causes of the issues, not just symptoms.\n2. Self-Check (Critical Validation)\nBefore generating the fix, verify:\nDoes the script strictly follow feature_engineering_plan?\nAre all constraints respected?\nIs the code minimal, readable, and not overengineered?\nAre features logically correct and safe?\n3. Code Fix (Final Output)\nGenerate a fully corrected feature engineering script.\nRequirements:\nLoad dataset from:\n ARTIFACTS_DIR / \"final_dataset.csv\"\nSave dataset to:\n ARTIFACTS_DIR / \"features_dataset.csv\"\nApply ONLY transformations from feature_engineering_plan\nAvoid target leakage\nHandle missing values and edge cases safely\nKeep code simple and concise\nDo not introduce new abstractions or frameworks\nPreserve structure where possible, fix only necessary parts\nOutput format:\nReturn ONLY Python code.\nNo markdown.\nNo explanations.\nStrict Rules (must follow):\nNo classes\nNo frameworks\nNo model training\nNo EDA\nUse only pandas, numpy, pathlib, sys\nMust strictly follow feature_engineering_plan\nMust use config import exactly as defined\nMust not introduce new features beyond the plan\nMust avoid target leakage\nMust handle np.select correctly:\nstring choices → string default (e.g., \"unknown\")\nno mixing types in np.select\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        -2448,
-        688
+        -2128,
+        752
       ],
       "id": "7403fef5-7ea2-4519-94f2-8d336c3f3793",
       "name": "Обработка ошибки2"
@@ -1154,14 +1074,14 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=",
+        "text": "=You are a Python Model Training Validation and Debugging Agent.\nYour task is to analyze a broken or incorrect binary classification training pipeline and produce a fully corrected version of the code.\nInput:\n{{ $json.text }}\nTasks:\n1. Validation (Causal Analysis)\nCarefully analyze the provided training script.\nCheck for:\nData & Target\nMissing target column low_score\nIncorrect target handling (wrong dtype, not binary)\nData leakage (target or future info used in features)\nPreprocessing\nMissing or incorrect train/test split (must be stratified)\nIncorrect detection of numeric/categorical columns\nMissing preprocessing steps:\nnumeric → median imputation\ncategorical → most_frequent + one-hot\nIncorrect OneHotEncoder usage (no safe wrapper)\nModeling\nMissing class_weight='balanced' where supported\nWrong model comparison logic\nEvaluation\nMissing required metrics:\naccuracy, precision, recall, f1, roc_auc, average_precision\nMetrics computed incorrectly\nEvaluation on train instead of test\nOutputs\nMissing or incorrect files:\nmodel_metrics.json\npredictions.csv (must contain y_true, y_pred, y_proba)\nbest_model.pkl\nIncorrect paths (must use ARTIFACTS_DIR and MEMORY_DIR)\nGeneral Issues\nOverengineered code or unnecessary abstractions\nViolations of constraints (EDA, feature engineering inside training, etc.)\nLibrary misuse or deprecated methods\nExplain root causes of the issues, not just symptoms.\n2. Self-Check (Critical Validation)\nBefore generating the fix, verify:\nDoes the pipeline fully follow the TASK requirements?\nIs there any leakage risk remaining?\nIs the code minimal and not overengineered?\nAre all outputs correctly generated?\n3. Code Fix (Final Output)\nGenerate a fully corrected training script.\nRequirements:\nLoad dataset from:\n ARTIFACTS_DIR / \"features_dataset.csv\"\nValidate presence of low_score\nPerform proper stratified train/test split\nBuild preprocessing pipeline correctly\nTrain and compare at least 3 models\nUse class_weight='balanced' where applicable\nCompute all required metrics correctly on test set\nSave outputs:\nmodel_metrics.json\npredictions.csv\nbest_model.pkl\nKeep code simple, clean, and minimal\nFix only what is necessary, avoid rewriting everything unnecessarily\nOutput format:\nReturn ONLY Python code.\nNo markdown.\nNo explanations.\nStrict Rules (must follow):\nNo classes unless strictly necessary (prefer simple pipeline)\nNo overengineering or frameworks\nNo EDA or feature engineering inside training\nUse only: pandas, numpy, scikit-learn, joblib, json\nMust strictly follow all TASK requirements\nMust use config import exactly as defined\nMust avoid leakage\nMust use safe OneHotEncoder wrapper\nMust not use deprecated pandas methods\nMust always import numpy as np\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        416,
-        624
+        592,
+        832
       ],
       "id": "15110faa-22f7-49fd-93bf-ae30bee401db",
       "name": "Обработка ошибки3"
@@ -1270,7 +1190,7 @@
       "typeVersion": 2,
       "position": [
         -5248,
-        672
+        720
       ],
       "id": "7052507f-c524-4a5b-9fbf-c8230dcd4351",
       "name": "Фиксируем ошибку eda"
@@ -1347,8 +1267,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        192,
-        560
+        128,
+        496
       ],
       "id": "cffbf34b-a01c-470f-a80b-b685db56c241",
       "name": "Фиксируем ошибку ml"
@@ -1498,8 +1418,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        -6992,
-        816
+        -6736,
+        832
       ],
       "id": "4f504ce9-1f3b-4a42-8343-ea36360bc7d8",
       "name": "Сохраняем session memory3"
@@ -1580,6 +1500,182 @@
       ],
       "id": "acf73d75-0ca2-4394-8670-54e868eec5d7",
       "name": "Генерируем код для feature engineering"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -7200,
+        1136
+      ],
+      "id": "47fc595e-406a-4ba4-9f33-dc7f4b6f9cd7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst codeItem = items.find(i => i.json.filename === \"generated_merge.py\" && i.json.code);\n\nconst errorItem = items.find(i =>\n  i.json.stderr !== undefined ||\n  i.json.returncode !== undefined ||\n  i.json.memory_snapshot !== undefined\n);\n\nreturn [\n  {\n    json: {\n      filename: \"generated_merge.py\",\n      text: `Current code generated_merge.py:\n${codeItem?.json?.code || \"\"}\n\nExecution result:\nreturncode: ${errorItem?.json?.returncode ?? null}\n\nstderr:\n${errorItem?.json?.stderr || \"\"}\n\nstdout:\n${errorItem?.json?.stdout || \"\"}\n\nlog_path:\n${errorItem?.json?.log_path || \"\"}\n\nAgent memory:\n${JSON.stringify(errorItem?.json?.memory_snapshot || {}, null, 2)}`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6992,
+        1136
+      ],
+      "id": "ce654693-865a-49ea-8313-8c95f5bc6bd6",
+      "name": "Делаем это 1 item1"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.3-codex",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -6784,
+        1344
+      ],
+      "id": "8d64cef1-1244-441e-8b19-090cf3f6a87b",
+      "name": "codex4",
+      "credentials": {
+        "openRouterApi": {
+          "id": "7BTz6CVYGFyQBpX8",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -5312,
+        1104
+      ],
+      "id": "a98e9f83-b710-4183-bb94-41829f2fefc7",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst codeItem = items.find(i => i.json.filename === \"EDA.py\" && i.json.code);\n\nconst errorItem = items.find(i =>\n  i.json.stderr !== undefined ||\n  i.json.returncode !== undefined ||\n  i.json.memory_snapshot !== undefined\n);\n\nreturn [\n  {\n    json: {\n      filename: \"EDA.py\",\n      text: `Current code EDA.py:\n${codeItem?.json?.code || \"\"}\n\nExecution result:\nreturncode: ${errorItem?.json?.returncode ?? null}\n\nstderr:\n${errorItem?.json?.stderr || \"\"}\n\nstdout:\n${errorItem?.json?.stdout || \"\"}\n\nlog_path:\n${errorItem?.json?.log_path || \"\"}\n\nAgent memory:\n${JSON.stringify(errorItem?.json?.memory_snapshot || {}, null, 2)}`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5104,
+        1104
+      ],
+      "id": "58a6b200-3dd5-473e-bd55-a8f5b458d7b4",
+      "name": "Делаем это 1 item2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -2816,
+        752
+      ],
+      "id": "2f6ad439-78d7-4998-837a-9f28ab35b128",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst codeItem = items.find(i => i.json.filename === \"EDA.py\" && i.json.code);\n\nconst errorItem = items.find(i =>\n  i.json.stderr !== undefined ||\n  i.json.returncode !== undefined ||\n  i.json.memory_snapshot !== undefined\n);\n\nreturn [\n  {\n    json: {\n      filename: \"EDA.py\",\n      text: `Current code EDA.py:\n${codeItem?.json?.code || \"\"}\n\nExecution result:\nreturncode: ${errorItem?.json?.returncode ?? null}\n\nstderr:\n${errorItem?.json?.stderr || \"\"}\n\nstdout:\n${errorItem?.json?.stdout || \"\"}\n\nlog_path:\n${errorItem?.json?.log_path || \"\"}\n\nAgent memory:\n${JSON.stringify(errorItem?.json?.memory_snapshot || {}, null, 2)}`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2528,
+        752
+      ],
+      "id": "7b87b526-0e1b-4e1f-968d-85d0bf113d3b",
+      "name": "Делаем это 1 item3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        96,
+        832
+      ],
+      "id": "c4421ce0-e206-445f-821a-2d59214e3053",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst codeItem = items.find(i => i.json.filename === \"ML.py\" && i.json.code);\n\nconst errorItem = items.find(i =>\n  i.json.stderr !== undefined ||\n  i.json.returncode !== undefined ||\n  i.json.memory_snapshot !== undefined\n);\n\nreturn [\n  {\n    json: {\n      filename: \"ML.py\",\n      text: `Current code ML.py:\n${codeItem?.json?.code || \"\"}\n\nExecution result:\nreturncode: ${errorItem?.json?.returncode ?? null}\n\nstderr:\n${errorItem?.json?.stderr || \"\"}\n\nstdout:\n${errorItem?.json?.stdout || \"\"}\n\nlog_path:\n${errorItem?.json?.log_path || \"\"}\n\nAgent memory:\n${JSON.stringify(errorItem?.json?.memory_snapshot || {}, null, 2)}`\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        832
+      ],
+      "id": "d6a110fc-9c8d-4c84-baba-0834aa8cfb1b",
+      "name": "Делаем это 1 item4"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.3-codex",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        592,
+        1072
+      ],
+      "id": "bc2ed884-8a4c-4960-bed1-44adf2b6c99c",
+      "name": "codex5",
+      "credentials": {
+        "openRouterApi": {
+          "id": "7BTz6CVYGFyQBpX8",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "qwen/qwen3-coder-30b-a3b-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -2128,
+        944
+      ],
+      "id": "628eccfa-aba4-4ddb-a0a7-8b54b281ba4c",
+      "name": "codex6",
+      "credentials": {
+        "openRouterApi": {
+          "id": "7BTz6CVYGFyQBpX8",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.3-codex",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -4800,
+        1392
+      ],
+      "id": "7f1cd52f-befa-4c33-8580-7465b0d73c2e",
+      "name": "codex7",
+      "credentials": {
+        "openRouterApi": {
+          "id": "7BTz6CVYGFyQBpX8",
+          "name": "OpenRouter account 2"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -1629,6 +1725,11 @@
             "node": "Сохраняем код локально",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -1660,17 +1761,6 @@
         [
           {
             "node": "Анализируем датасеты для создания merge схемы",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "qwen1": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Обработка ошибки",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -1735,17 +1825,11 @@
             "node": "Сохраняем код локально1",
             "type": "main",
             "index": 0
-          }
-        ]
-      ]
-    },
-    "qwen": {
-      "ai_languageModel": [
-        [
+          },
           {
-            "node": "Обработка ошибки1",
-            "type": "ai_languageModel",
-            "index": 0
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -1824,17 +1908,11 @@
             "node": "Сохраняем код локально2",
             "type": "main",
             "index": 0
-          }
-        ]
-      ]
-    },
-    "qwen4": {
-      "ai_languageModel": [
-        [
+          },
           {
-            "node": "Обработка ошибки2",
-            "type": "ai_languageModel",
-            "index": 0
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -1902,17 +1980,11 @@
             "node": "Сохраняем код локально3",
             "type": "main",
             "index": 0
-          }
-        ]
-      ]
-    },
-    "qwen5": {
-      "ai_languageModel": [
-        [
+          },
           {
-            "node": "Обработка ошибки3",
-            "type": "ai_languageModel",
-            "index": 0
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
           }
         ]
       ]
@@ -2266,7 +2338,7 @@
             "index": 0
           },
           {
-            "node": "Обработка ошибки",
+            "node": "Merge",
             "type": "main",
             "index": 0
           }
@@ -2299,7 +2371,7 @@
       "main": [
         [
           {
-            "node": "Обработка ошибки1",
+            "node": "Merge1",
             "type": "main",
             "index": 0
           }
@@ -2335,6 +2407,11 @@
             "node": "Обработка ошибки2",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -2365,7 +2442,7 @@
       "main": [
         [
           {
-            "node": "Обработка ошибки3",
+            "node": "Merge3",
             "type": "main",
             "index": 0
           }
@@ -2491,6 +2568,138 @@
           }
         ]
       ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Делаем это 1 item1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Делаем это 1 item1": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "codex4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Обработка ошибки",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Делаем это 1 item2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Делаем это 1 item2": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Делаем это 1 item3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Делаем это 1 item3": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "Делаем это 1 item4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Делаем это 1 item4": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "codex5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Обработка ошибки3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "codex6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Обработка ошибки2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "codex7": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Обработка ошибки1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -2498,7 +2707,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "00f86501-5908-4038-b15d-42dd730fa38a",
+  "versionId": "1591f064-cd8a-4a83-8540-7fe7150c9be8",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "b624faf4588a8fef7678f16488c91692c14fa9edcc227fb62be758dc326c37dd"
