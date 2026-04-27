@@ -3,8 +3,8 @@ import os
 import numpy as np
 import pandas as pd
 
-DATA_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv"
-OUTPUT_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/eda_result.json"
+DATA_PATH = "ARTIFACTS_DIR / "final_dataset.csv""
+OUTPUT_PATH = "ARTIFACTS_DIR / "eda_result.json""
 TARGET_COL = "low_score"
 
 

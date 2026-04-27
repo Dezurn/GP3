@@ -3,23 +3,6 @@
   "nodes": [
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "efbfde9d-9087-42eb-8850-08d796d826dd",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
-      "position": [
-        224,
-        0
-      ],
-      "id": "1e18be42-2083-404b-9b01-7a6b86a11acd",
-      "name": "Загрузка файлов",
-      "webhookId": "efbfde9d-9087-42eb-8850-08d796d826dd"
-    },
-    {
-      "parameters": {
         "promptType": "define",
         "text": "Ты Data Analyst Agent для ML-проекта Olist.\n\nНа вход дан JSON со схемами таблиц:\n{{ JSON.stringify($json.schemas) }}\n\nСоставь план объединения таблиц в final_dataset на уровне order_id.\n\nПравила:\n- Используй реальные имена таблиц из входа (например olist_orders_dataset.csv)\n- Одна строка = один order_id\n- Базовая таблица: olist_orders_dataset.csv\n- order_items, payments, reviews агрегировать до order_id перед merge\n- customers присоединяется по customer_id\n- products и sellers присоединяются через агрегированные main_product_id и main_seller_id\n- category_translation через product_category_name\n- review_score использовать только для target\n- текст review_comment_message не использовать как признак\n\nAggregations формат:\n- source_column\n- operation (sum, count, nunique, mean)\n- output_column\n\nMerge формат:\n- left_table\n- right_table\n- on\n- how = left\n- right_table_is_aggregated (true/false)\n\nFeature engineering:\n- только осмысленные признаки (например delivery_delay_days, freight_ratio)\n\nИсключить leakage:\nreview_score, review_comment_message, review_comment_title, review_creation_date, review_answer_timestamp, low_score\n\nОтвет:\n- только JSON\n- без markdown\n- без ```json\n\nФормат:\n{\n  \"target_table_level\": \"order_id\",\n  \"base_table\": \"\",\n  \"required_tables\": [],\n  \"merge_plan\": [],\n  \"aggregations\": [],\n  \"features_to_create\": [],\n  \"leakage_columns\": [],\n  \"target_definition\": {\n    \"target_column\": \"low_score\",\n    \"logic\": \"review_score <= 2\"\n  },\n  \"business_rationale\": \"\"\n}",
         "batching": {}
@@ -27,10 +10,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1024,
-        0
+        -9376,
+        672
       ],
-      "id": "9b6b5396-94e7-4b8c-9dbf-cfd2443da5c3",
+      "id": "e1ce19c7-caeb-46ef-8648-deb6bd9ab3e4",
       "name": "Анализируем датасеты для создания merge схемы"
     },
     {
@@ -40,25 +23,25 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
-        0
+        -9056,
+        672
       ],
-      "id": "dd58bea6-e3db-40f5-9d24-a310f8952d8c",
+      "id": "641151b1-6223-4fd7-a7a0-d633cfce1a56",
       "name": "чистим для сохранения в json"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Ты Python Code Generator Agent.\n\nНа вход дан merge_plan JSON:\n{{ JSON.stringify($json) }}\n\nСгенерируй максимально простой Python-скрипт generated_merge.py.\n\nЦель: просто собрать один датасет на уровне order_id без сложной логики.\n\nПравила:\n1. Используй pandas и pathlib.\n2. Пути:\nDATA_DIR = Path(\"/Users/dezurn/Desktop/СМАДиМО/ГП3/датасеты\")\nARTIFACTS_DIR = Path(\"/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts\")\n\n3. Загрузи:\n- olist_orders_dataset.csv (как base)\n- остальные таблицы по необходимости\n\n4. Объединение делай максимально просто:\n\n- order_items → возьми ТОЛЬКО первую строку на order_id:\n  df.groupby(\"order_id\").first().reset_index()\n\n- payments → тоже first()\n\n- reviews → first()\n\n5. merge делай через left join по order_id\n\n6. customers:\norders.customer_id → customers.customer_id\n\n7. products:\nчерез product_id (после order_items)\n\n8. sellers:\nчерез seller_id\n\n9. Не делай сложные агрегации\n10. Не делай feature engineering\n11. Не делай сложные преобразования\n\n12. Создай только target:\nlow_score = (review_score <= 2)\n\n13. Сохрани:\nARTIFACTS_DIR / \"final_dataset.csv\"\n\n14. Код должен:\n- не падать если колонок нет\n- проверять файлы\n- использовать try/except при merge\n\n15. Верни только Python-код без markdown",
+        "text": "=You are Python Code Generator Agent.\n\nInput:\nmerge_plan JSON:\n{{ JSON.stringify($json) }}\n\nGenerate generated_merge.py.\n\nMain rule:\nWrite the simplest possible script. Do not make a universal framework.\n\nThe script must:\n1. Import config.py from one level above the generated script.\n2. Use only DATA_DIR and ARTIFACTS_DIR from config.py.\n3. Load only CSV files explicitly listed in merge_plan.\n4. Use only merge steps explicitly listed in merge_plan.\n5. If a table has duplicate order_id rows, reduce it with:\n   groupby(\"order_id\").first().reset_index()\n6. Do simple left joins according to merge_plan.\n7. Create target only if target_definition exists.\n8. Save final dataset to ARTIFACTS_DIR / \"final_dataset.csv\".\n\nImport block must be exactly:\n\nfrom pathlib import Path\nimport sys\n\nPROJECT_ROOT = Path(__file__).resolve().parents[1]\nif str(PROJECT_ROOT) not in sys.path:\n    sys.path.append(str(PROJECT_ROOT))\n\nfrom config import DATA_DIR, ARTIFACTS_DIR\n\nStrict limits:\n- No classes.\n- No complex helper framework.\n- No aggregation engine.\n- No feature engineering.\n- No leakage processing.\n- No model training.\n- No EDA.\n- No universal operation parser.\n- No large merge_report.\n- Use only pandas, pathlib, sys, json if needed.\n- Return only Python code, without markdown.\nLibrary compatibility requirements:\n\n- Use modern versions of libraries, but ensure backward compatibility.\n- For OneHotEncoder, always use a safe wrapper:\n\ndef make_onehot_encoder():\n    try:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse_output=True)\n    except TypeError:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse=True)\n\n- Do not use pd.np\n- Always import numpy as np\n- Do not use deprecated pandas methods (like Series.view)\n- Prefer astype instead of view for dtype conversion",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1536,
-        0
+        -8656,
+        672
       ],
-      "id": "5d39ede6-8651-4164-8a85-cf5623a23bbf",
+      "id": "5ca90ae8-c45f-4a83-8192-b3c80033f56f",
       "name": "Генерируем код для merge"
     },
     {
@@ -68,10 +51,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1872,
-        0
+        -8336,
+        672
       ],
-      "id": "efb134d5-47fb-424c-beba-973723dee03e",
+      "id": "33c43065-6e4e-47d7-821d-4556eb554a38",
       "name": "Очищаем для сохранения"
     },
     {
@@ -99,25 +82,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1536,
-        -208
+        -8864,
+        448
       ],
-      "id": "c7f703dd-0b29-4315-94d3-9b0947155619",
+      "id": "c8c014d7-0f99-4969-a258-6dcccfdc549b",
       "name": "Сохраняем merge схему"
-    },
-    {
-      "parameters": {
-        "url": "http://127.0.0.1:8000/health/datasets",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        416,
-        0
-      ],
-      "id": "162a70f8-1aa7-4125-bade-9a6da82bab2c",
-      "name": "Проверка на корректность файлов"
     },
     {
       "parameters": {
@@ -128,10 +97,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        624,
-        0
+        -9952,
+        672
       ],
-      "id": "5993ed1c-49c8-4a71-8549-114f61d9d885",
+      "id": "d867938a-f22b-4152-b5ca-9a561ecfa95d",
       "name": "Генерация схемы"
     },
     {
@@ -142,10 +111,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        832,
-        0
+        -9680,
+        672
       ],
-      "id": "ab2dbdd1-6f19-4cd9-9e6d-af7e736114f3",
+      "id": "9f05cee2-8853-4a48-b71f-1b1edc942fec",
       "name": "Получение схемы"
     },
     {
@@ -156,31 +125,11 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        1024,
-        224
+        -9376,
+        896
       ],
-      "id": "645a21c7-24b4-495b-a84b-24808838041e",
+      "id": "c48bfeac-11dd-4cb8-b8cf-1d78e004dda4",
       "name": "Дипсик",
-      "credentials": {
-        "openRouterApi": {
-          "id": "B3z8lRG4wF1OvsrJ",
-          "name": "OpenRouter account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "model": "openai/gpt-5.3-codex",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
-      "typeVersion": 1,
-      "position": [
-        2544,
-        512
-      ],
-      "id": "ea3a60df-8b95-4950-9c3f-ff0119632e6a",
-      "name": "qwen1",
       "credentials": {
         "openRouterApi": {
           "id": "7BTz6CVYGFyQBpX8",
@@ -196,10 +145,32 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        1536,
-        224
+        -7008,
+        1344
       ],
-      "id": "5ec55813-8709-4d74-a30c-65de97e4e52d",
+      "id": "8d64cef1-1244-441e-8b19-090cf3f6a87b",
+      "name": "qwen1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "7BTz6CVYGFyQBpX8",
+          "name": "OpenRouter account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-5.3-codex",
+        "options": {
+          "maxTokens": 4000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -8656,
+        896
+      ],
+      "id": "bcf5b352-3fd2-4297-b44e-0caf937c7491",
       "name": "codex",
       "credentials": {
         "openRouterApi": {
@@ -220,29 +191,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        2080,
-        0
+        -7984,
+        672
       ],
-      "id": "16c0807b-ac1e-46d5-8a95-4d2eae5dd546",
+      "id": "816b14d3-d090-4418-b03c-cf620087a431",
       "name": "Сохраняем код локально"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8000/run-script",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"filename\": \"generated_merge.py\",\n  \"args\": [],\n  \"timeout_seconds\": 300\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        2320,
-        0
-      ],
-      "id": "67fbfa24-1a16-46cb-a6fd-ba10a66a21d1",
-      "name": "Запускаем код локально"
     },
     {
       "parameters": {
@@ -272,10 +225,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2560,
-        0
+        -7424,
+        672
       ],
-      "id": "ef3b3512-132f-4d17-8b74-c7531c089c84",
+      "id": "5f9e7da9-fea5-4e70-86d5-1b8946f7419c",
       "name": "Валидация"
     },
     {
@@ -287,10 +240,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        2544,
-        240
+        -7008,
+        1024
       ],
-      "id": "31ca09cd-5743-42cd-9710-9589cd7532a1",
+      "id": "5aa60290-c94e-49a4-9c20-414fc519263c",
       "name": "Обработка ошибки"
     },
     {
@@ -300,10 +253,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3488,
-        -96
+        -6080,
+        576
       ],
-      "id": "cedf8aaa-a35d-4fbf-b128-eeafa3263ef1",
+      "id": "b079324c-433e-4441-88a8-a2234ae6d3a9",
       "name": "Очищаем для сохранения1"
     },
     {
@@ -318,10 +271,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        3680,
-        -96
+        -5888,
+        576
       ],
-      "id": "cdc81f60-9020-4719-9c3f-66176b8ea9a6",
+      "id": "c6b968a4-a126-41be-b4ff-1e7d861a8dde",
       "name": "Сохраняем код локально1"
     },
     {
@@ -332,10 +285,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        4096,
-        368
+        -5072,
+        1040
       ],
-      "id": "4080197e-c24b-485a-b626-7116f038af35",
+      "id": "7f1cd52f-befa-4c33-8580-7465b0d73c2e",
       "name": "qwen",
       "credentials": {
         "openRouterApi": {
@@ -356,10 +309,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        3888,
-        -96
+        -5680,
+        576
       ],
-      "id": "b0498ab7-f4f2-4f16-80f5-880581fdd8c4",
+      "id": "faa1401d-7cad-461e-ab12-bf6765473bae",
       "name": "Запускаем код локально1"
     },
     {
@@ -390,10 +343,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        4112,
-        -96
+        -5456,
+        576
       ],
-      "id": "c84bed63-d286-40c9-9e8b-37826b3705de",
+      "id": "7b6252bd-a76d-482a-8f11-5491b0de4a58",
       "name": "Валидация1"
     },
     {
@@ -405,10 +358,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        4096,
-        144
+        -5072,
+        848
       ],
-      "id": "5ecf94bc-9800-4db0-8209-c87f0f2f1620",
+      "id": "b449314b-c191-4ed9-9b8c-ed3ab58a0eb9",
       "name": "Обработка ошибки1"
     },
     {
@@ -418,39 +371,26 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5008,
-        -112
+        -4224,
+        560
       ],
-      "id": "70408530-4e48-41a3-ad1e-295cee709a13",
+      "id": "f884eae6-ed01-4a9a-bc34-728d1069d851",
       "name": "чистим для сохранения в json1"
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "=GOAL\nGenerate Python code for preprocessing and feature engineering.\n\nINPUT\nYou are given a feature engineering plan in JSON:\n{{ JSON.stringify($json) }}\n\nDATASET\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv\n\nOUTPUT\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv\n\nTASK\n\nWrite a Python script that:\n\n1. Loads dataset\n\n2. Applies preprocessing:\n- drop columns listed in \"columns_to_drop\"\n- handle missing values based on recommendations\n- convert datetime columns\n\n3. Creates features from \"feature_engineering_plan\":\n- implement each feature using described logic\n- ensure no division by zero\n- handle missing values safely\n\n4. Ensures:\n- no target leakage\n- all new features are added as columns\n\n5. Saves final dataset\n\n6. Prints minimal logs only\n\nREQUIREMENTS\n- Use pandas and numpy only\n- Script must run standalone\n- No explanations\n\nOUTPUT FORMAT\nReturn ONLY Python code",
-        "batching": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.9,
-      "position": [
-        5328,
-        -272
-      ],
-      "id": "4403e91d-502c-4c19-95d1-9f3bdcab0563",
-      "name": "Генерируем код для merge1"
-    },
-    {
-      "parameters": {
         "model": "openai/gpt-5.3-codex",
-        "options": {}
+        "options": {
+          "maxTokens": 4000
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        5328,
-        -48
+        -3824,
+        624
       ],
-      "id": "0530f187-77f4-4318-b99f-0a4cf3de66af",
+      "id": "0b257503-bf5c-4b1b-b6fc-8f7325de661e",
       "name": "codex1",
       "credentials": {
         "openRouterApi": {
@@ -466,10 +406,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5632,
-        -272
+        -3520,
+        400
       ],
-      "id": "c38a6e84-7853-4099-a6da-711b43669325",
+      "id": "703406cb-e0e6-411a-8cf8-f4989ff41aea",
       "name": "Очищаем для сохранения2"
     },
     {
@@ -484,10 +424,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        5840,
-        -272
+        -3312,
+        400
       ],
-      "id": "2dc07c31-1c00-4c4d-9b82-641f2f6db5c1",
+      "id": "97ad3cdb-02b6-4680-b49b-efeee18b65e4",
       "name": "Сохраняем код локально2"
     },
     {
@@ -498,10 +438,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        6304,
-        192
+        -2448,
+        880
       ],
-      "id": "291e0c02-8f8d-4094-948e-6446afa72376",
+      "id": "628eccfa-aba4-4ddb-a0a7-8b54b281ba4c",
       "name": "qwen4",
       "credentials": {
         "openRouterApi": {
@@ -538,10 +478,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        6320,
-        -272
+        -2832,
+        400
       ],
-      "id": "429d4399-7405-4a7b-9bb4-97c376bfd540",
+      "id": "afec7b60-31b9-4aff-a755-d8ba71942f80",
       "name": "Валидация4"
     },
     {
@@ -554,10 +494,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        7600,
-        -64
+        -1136,
+        592
       ],
-      "id": "565163c4-f93b-42cf-9a2d-e598b42f8448",
+      "id": "151b9aa3-b381-4c33-a619-c816f95ae7a9",
       "name": "codex2",
       "credentials": {
         "openRouterApi": {
@@ -569,16 +509,16 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=GOAL\nGenerate Python code for training and evaluating binary classification models.\n\nINPUT\nYou are given a processed feature dataset and EDA analysis:\nEDA_ANALYSIS:\n{{ JSON.stringify($json.eda_analysis) }}\n\nCOLUMNS:\n{{ JSON.stringify($json.features_schema) }}\n\nDATASET\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv\n\nTARGET\nlow_score\n\nOUTPUT FILES\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/model_metrics.json\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/predictions.csv\n/Users/dezurn/Desktop/СМАДиМО/ГП3/memory/best_model.pkl\n\nTASK\nWrite a standalone Python script that:\n\n1. Loads the dataset.\n\n2. Validates that target column low_score exists.\n\n3. Drops leakage columns if they exist\n\n4. Removes technical ID columns from model\n\n5. Splits data into train and test using stratified split.\n\n6. Detects numeric and categorical columns.\n\n7. Builds preprocessing pipeline:\n- numeric: median imputation\n- categorical: most_frequent imputation + one-hot encoding\n\n8. Trains and compares at least 3 models\n\n9. Uses class_weight='balanced' where supported.\n\n10. Calculates metrics:\n- accuracy\n- precision\n- recall\n- f1\n- roc_auc\n- average_precision\n\n12. Saves:\n- model_metrics.json\n- predictions.csv with y_true, y_pred, y_proba\n- best_model.pkl\n\n13. Prints only short execution logs.\n\nREQUIREMENTS\nUse only pandas, numpy, scikit-learn, joblib, json.\nReturn ONLY Python code.\nNo markdown.\nNo explanations.\n\nCRITICAL REQUIREMENTS\n- The script must be complete and executable from start to finish.\n- The script must include a main() function.\n- The script must include:\n  if __name__ == \"__main__\":\n      main()\n- The script must actually train all models in a loop.\n- The script must save all required output files.\n- Do not stop after defining models.\n- Do not leave placeholders, TODOs, comments like \"continue here\", or unfinished blocks.\n- Keep models lightweight enough to run locally:\n  - RandomForestClassifier must use n_estimators <= 100\n  - Do not use very expensive models or huge grids\n- Avoid TruncatedSVD unless absolutely necessary.\n- If a model does not support class_weight, do not pass class_weight to it.\n\nThe output code must end with the main() call.",
+        "text": "=GOAL\nGenerate Python code for training and evaluating binary classification models.\n\nINPUT\nYou are given a processed feature dataset and EDA analysis:\nEDA_ANALYSIS:\n{{ JSON.stringify($json.eda_analysis) }}\n\nCOLUMNS:\n{{ JSON.stringify($json.features_schema) }}\n\nTARGET\nlow_score\n\nCONFIG\nImport config exactly like this:\n\nfrom pathlib import Path\nimport sys\n\nPROJECT_ROOT = Path(__file__).resolve().parents[1]\nif str(PROJECT_ROOT) not in sys.path:\n    sys.path.append(str(PROJECT_ROOT))\n\nfrom config import ARTIFACTS_DIR, MEMORY_DIR\n\nDATASET\nARTIFACTS_DIR / \"features_dataset.csv\"\n\nOUTPUT FILES\nARTIFACTS_DIR / \"model_metrics.json\"\nARTIFACTS_DIR / \"predictions.csv\"\nMEMORY_DIR / \"best_model.pkl\"\n\nTASK\nWrite a standalone Python script that:\n\n1. Loads the dataset.\n\n2. Validates that target column low_score exists.\n\n3. Drops leakage columns if they exist.\n\n4. Removes technical ID columns from model.\n\n5. Splits data into train and test using stratified split.\n\n6. Detects numeric and categorical columns.\n\n7. Builds preprocessing pipeline:\n- numeric: median imputation\n- categorical: most_frequent imputation + one-hot encoding\n\n8. Trains and compares at least 3 models.\n\n9. Uses class_weight='balanced' where supported.\n\n10. Calculates metrics:\n- accuracy\n- precision\n- recall\n- f1\n- roc_auc\n- average_precision\n\n11. Saves:\n- model_metrics.json\n- predictions.csv with y_true, y_pred, y_proba\n- best_model.pkl\n\n12. Prints only short execution logs.\n\nREQUIREMENTS\nUse only pandas, numpy, scikit-learn, joblib, json.\nLibrary compatibility requirements:\n\n- Use modern versions of libraries, but ensure backward compatibility.\n- For OneHotEncoder, always use a safe wrapper:\n\ndef make_onehot_encoder():\n    try:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse_output=True)\n    except TypeError:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse=True)\n\n- Do not use pd.np\n- Always import numpy as np\n- Do not use deprecated pandas methods (like Series.view)\n- Prefer astype instead of view for dtype conversion\nReturn ONLY Python code.\nNo markdown.\nNo explanations.",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        7600,
-        -304
+        -1136,
+        368
       ],
-      "id": "a7bd566f-a04f-4ef5-9a57-254476280326",
+      "id": "05c9499c-1456-42df-8ded-3cfbe88932b9",
       "name": "Генерируем код для обучения моделей"
     },
     {
@@ -588,10 +528,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7936,
-        -304
+        -800,
+        368
       ],
-      "id": "65c35e8d-ac16-4953-b545-465493e75770",
+      "id": "09e8e1a1-8c9e-44eb-bb1d-c4c5fdee940e",
       "name": "Очищаем для сохранения3"
     },
     {
@@ -606,10 +546,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        8144,
-        -304
+        -592,
+        368
       ],
-      "id": "39a28f65-6a80-4acc-8bb3-38b11d40191c",
+      "id": "900575ef-1e90-4891-96aa-6533dcf6f5ee",
       "name": "Сохраняем код локально3"
     },
     {
@@ -620,10 +560,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        8624,
-        160
+        416,
+        832
       ],
-      "id": "fe6187ed-69a3-466d-807b-c5b0e9c5eb86",
+      "id": "bc2ed884-8a4c-4960-bed1-44adf2b6c99c",
       "name": "qwen5",
       "credentials": {
         "openRouterApi": {
@@ -644,10 +584,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        8400,
-        -304
+        -336,
+        368
       ],
-      "id": "0e66f3a0-d2e5-4004-ae3b-84870742487a",
+      "id": "122229d2-d593-4df1-b5fe-3d736606321b",
       "name": "Запускаем код локально5"
     },
     {
@@ -678,10 +618,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        8640,
-        -304
+        -96,
+        368
       ],
-      "id": "0f67bd99-6fc8-4d92-86cd-5aebba567e4f",
+      "id": "0163fb29-8742-453d-bfae-8c2344ef0c04",
       "name": "Валидация5"
     },
     {
@@ -705,28 +645,28 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1280,
-        256
+        -9632,
+        896
       ],
-      "id": "f575fda5-8ee6-42de-8ab7-fd7117eca704",
+      "id": "14d5a45a-f4ce-4fab-995a-ca8176c70e49",
       "name": "Загрузка merge схемы"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8000/run-script",
+        "url": "http://127.0.0.1:8000/schema/generate",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"filename\": \"final_schema_extractor.py\",\n  \"args\": [],\n  \"timeout_seconds\": 300\n}",
+        "jsonBody": "{\n  \"source_dir\": \"artifacts\",\n  \"files\": [\"final_dataset.csv\"],\n  \"output_filename\": \"final_dataset_schema.json\",\n  \"timeout_seconds\": 300\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        2768,
-        -96
+        -6880,
+        576
       ],
-      "id": "6d83d7cd-4a53-451b-8926-99156a4d9164",
+      "id": "450142bd-bb7d-4bc5-a540-142698527bb9",
       "name": "Создаем схему нового датасета"
     },
     {
@@ -737,7 +677,7 @@
           "parameters": [
             {
               "name": "filename",
-              "value": "final_schema.json"
+              "value": "final_dataset_schema.json"
             },
             {
               "name": "target_dir",
@@ -750,39 +690,26 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        2976,
-        -96
+        -6688,
+        576
       ],
-      "id": "2ea5b203-ded0-44d7-89b2-79925a044f92",
+      "id": "f00c74b4-9525-4e9b-9957-294a0a73db18",
       "name": "Загружаем схему"
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "=GOAL\nGenerate a Python script for Exploratory Data Analysis (EDA) of a tabular dataset.\n\nINPUT\nYou are given a dataset schema in JSON format:\n{{ JSON.stringify($json) }}\n\nDATA LOCATION\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv\n\nOUTPUT LOCATION\n/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/eda_result.json\n\nREQUIREMENTS\n\nWrite a Python script that:\n\n1. Loads the dataset using pandas\n\n2. Performs EDA and extracts structured insights:\n\n=== DATASET OVERVIEW ===\n- number of rows\n- number of columns\n\n=== COLUMN TYPES ===\n- detect numeric, categorical, datetime, text\n\n=== MISSING VALUES ===\n- missing count per column\n- missing percentage\n\n=== NUMERIC FEATURES ===\nFor each numeric column:\n- mean\n- std\n- min\n- max\n- median\n\n=== CATEGORICAL FEATURES ===\nFor each categorical column:\n- top 5 most frequent values\n- unique values count\n\n=== TARGET ANALYSIS ===\nTarget column: low_score\n- class distribution\n- percentage of each class\n\n=== CORRELATIONS ===\n- correlation of numeric features with target (if possible)\n\n3. Save ALL results in structured JSON format:\n\n{\n  \"overview\": {...},\n  \"columns\": {...},\n  \"missing\": {...},\n  \"numeric\": {...},\n  \"categorical\": {...},\n  \"target\": {...},\n  \"correlations\": {...}\n}\n\n4. Do NOT print large outputs — only save JSON\n\n5. The script must be executable as a standalone file\n\n6. Use only standard libraries + pandas + numpy\n\nOUTPUT FORMAT\n\nReturn ONLY Python code.\nNo explanations.\nNo markdown.",
-        "batching": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.9,
-      "position": [
-        3184,
-        -96
-      ],
-      "id": "9e3bd862-a95e-4951-949e-a314564a17cc",
-      "name": "Анализируем новую схему"
-    },
-    {
-      "parameters": {
         "model": "openai/gpt-5.3-codex",
-        "options": {}
+        "options": {
+          "maxTokens": 4000
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        3184,
-        112
+        -6384,
+        784
       ],
-      "id": "1738181b-9af9-4f47-b847-ec7ddff516fd",
+      "id": "b576572d-efb6-4129-9036-7287f804d54b",
       "name": "codex3",
       "credentials": {
         "openRouterApi": {
@@ -812,25 +739,25 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        4320,
-        -112
+        -4832,
+        560
       ],
-      "id": "706592f7-699f-4a91-87bb-35bc4d0d6579",
+      "id": "77043e15-0443-4577-b78d-882f9bbd4a04",
       "name": "Загружаем результаты EDA"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=GOAL\nAnalyze EDA results and create a structured Feature Engineering plan for a machine learning pipeline.\n\nINPUT\nYou are given EDA results in JSON format:\n{{ JSON.stringify($json) }}\n\nPROJECT CONTEXT\nThe project predicts low customer review scores for Olist marketplace orders.\nTarget column: low_score\nTask type: binary classification.\n\nIMPORTANT RULES\n1. Do not use review_score as a feature.\n2. Do not use review_comment_title or review_comment_message as features for prediction.\n3. Text review columns may be used only for a separate complaints analysis module.\n4. Avoid target leakage.\n5. Recommend only features that can be created from existing columns in the dataset.\n6. Prefer business-interpretable features related to delivery, payment, product, customer, seller, and logistics.\n\nTASKS\nAnalyze the EDA results and produce:\n1. Short dataset quality summary\n2. Main risks found in the data\n3. Missing value handling recommendations\n4. Outlier handling recommendations\n5. Class imbalance recommendation\n6. Feature Engineering plan\n7. Columns to exclude from ML training\n8. Short conclusions for the next LLM/code-generation agent\n\nFEATURE ENGINEERING PLAN REQUIREMENTS\nFor each proposed feature include:\n- feature_name\n- source_columns\n- logic\n- reason\n- expected_type\n- priority: high / medium / low\n- leakage_risk: none / low / high\n\nSuggest at least 5 new features if possible.\n\nOUTPUT FORMAT\nReturn ONLY valid JSON.\nNo markdown.\nNo explanations outside JSON.\n\nJSON STRUCTURE\n{\n  \"dataset_quality_summary\": {\n    \"rows\": null,\n    \"columns\": null,\n    \"general_assessment\": \"\",\n    \"main_data_problems\": []\n  },\n  \"target_analysis\": {\n    \"target_column\": \"low_score\",\n    \"class_balance_summary\": \"\",\n    \"recommended_metric_focus\": []\n  },\n  \"preprocessing_recommendations\": {\n    \"missing_values\": [],\n    \"outliers\": [],\n    \"categorical_encoding\": [],\n    \"datetime_handling\": [],\n    \"columns_to_drop\": []\n  },\n  \"feature_engineering_plan\": [\n    {\n      \"feature_name\": \"\",\n      \"source_columns\": [],\n      \"logic\": \"\",\n      \"reason\": \"\",\n      \"expected_type\": \"\",\n      \"priority\": \"high\",\n      \"leakage_risk\": \"none\"\n    }\n  ],\n  \"separate_text_analysis_plan\": {\n    \"allowed_text_columns\": [],\n    \"recommended_actions\": []\n  },\n  \"instructions_for_next_llm\": {\n    \"goal\": \"Generate Python code that applies preprocessing and creates the proposed features.\",\n    \"must_create_features\": [],\n    \"must_exclude_columns\": [],\n    \"important_constraints\": []\n  }\n}",
+        "text": "=You are Feature Engineering Planning Agent.\n\nInput:\nEDA results (JSON):\n{{ JSON.stringify($json) }}\n\nContext:\nBinary classification task.\nTarget column: low_score.\n\nGoal:\nAnalyze the dataset and propose a practical feature engineering plan.\n\nCore rules:\n- Avoid target leakage\n- Do not use review_score as a feature\n- Do not use review_comment_title or review_comment_message for prediction\n- Use only existing columns\n- Prefer simple, interpretable features\n\nTask:\nProduce a structured JSON with:\n- dataset quality summary\n- main risks\n- preprocessing recommendations\n- feature engineering plan\n- columns to exclude\n- instructions for the next code-generation agent\n\nFeature engineering:\n- Suggest useful features based on the data\n- Keep features realistic and implementable\n- At least 5 features if possible\n\nOutput:\nReturn ONLY valid JSON.\n\nJSON structure:\n\n{\n  \"dataset_quality_summary\": {\n    \"general_assessment\": \"\",\n    \"main_data_problems\": []\n  },\n  \"target_analysis\": {\n    \"target_column\": \"low_score\",\n    \"class_balance_summary\": \"\"\n  },\n  \"preprocessing_recommendations\": {\n    \"missing_values\": [],\n    \"outliers\": [],\n    \"categorical_encoding\": [],\n    \"datetime_handling\": [],\n    \"columns_to_drop\": []\n  },\n  \"feature_engineering_plan\": [\n    {\n      \"feature_name\": \"\",\n      \"source_columns\": [],\n      \"logic\": \"\",\n      \"reason\": \"\",\n      \"expected_type\": \"\",\n      \"priority\": \"high\",\n      \"leakage_risk\": \"none\"\n    }\n  ],\n  \"instructions_for_next_llm\": {\n    \"must_create_features\": [],\n    \"must_exclude_columns\": [],\n    \"important_constraints\": []\n  }\n}",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        4528,
-        -112
+        -4624,
+        560
       ],
-      "id": "9ff284f0-d1f0-4392-bd91-f02b39bfda3a",
+      "id": "50a65fa1-282d-42ce-857a-5f324a7207b7",
       "name": "Анализируем результаты"
     },
     {
@@ -841,10 +768,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        4528,
-        80
+        -4624,
+        752
       ],
-      "id": "8bf2eb88-fd30-466c-abea-a93e0283ae06",
+      "id": "5b2e2a20-757e-4666-9fe7-05840283d7a7",
       "name": "дипсик",
       "credentials": {
         "openRouterApi": {
@@ -878,10 +805,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        5248,
-        -448
+        -3904,
+        224
       ],
-      "id": "c01e5366-2c4a-4e16-b85a-80496d3c51b3",
+      "id": "c223eb19-049a-40cc-8786-ae97f61c7f9e",
       "name": "Сохраняем анализ"
     },
     {
@@ -905,10 +832,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        5024,
-        208
+        -6416,
+        1024
       ],
-      "id": "b8c02c08-cdce-4908-9f76-16bda0e0dc12",
+      "id": "9b258442-9a79-4a19-b15b-49176bf5ae9b",
       "name": "Грузим анализ"
     },
     {
@@ -923,10 +850,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        6080,
-        -272
+        -3072,
+        400
       ],
-      "id": "643151c8-dbad-49fc-bb7b-b6b35ffe58f3",
+      "id": "047085ce-1ffe-4184-a798-ce85a5c0b9bf",
       "name": "Запускаем код локально2"
     },
     {
@@ -950,29 +877,11 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        6560,
-        -464
+        -2384,
+        208
       ],
-      "id": "fd1987be-0cab-4f1e-9974-a62d8169cb38",
+      "id": "32b9a44e-71b0-47a4-9959-f5aa600625fd",
       "name": "Грузим анализ EDA"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8000/run-script",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{\n  \"filename\": \"features_schema_extractor.py\",\n  \"args\": [],\n  \"timeout_seconds\": 300\n}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        6560,
-        -288
-      ],
-      "id": "1e294e07-cd66-4355-aaee-3568c1048f6b",
-      "name": "Запускаем feature_chema_extractor"
     },
     {
       "parameters": {
@@ -995,10 +904,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        6768,
-        -288
+        -2176,
+        384
       ],
-      "id": "3874c2f3-f6d6-4308-881c-0ed34e3bfdd3",
+      "id": "7d4e9799-61af-46cb-b3e5-c35b1f1e8148",
       "name": "Грузим финальную схему"
     },
     {
@@ -1006,10 +915,10 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        7024,
-        -304
+        -1920,
+        368
       ],
-      "id": "5b63c2be-b480-435a-93fa-4c5222340082",
+      "id": "866ad067-6722-4e37-8cae-6369291a1d75",
       "name": "соединяем json"
     },
     {
@@ -1019,10 +928,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7344,
-        -304
+        -1616,
+        368
       ],
-      "id": "9a0e2872-6a33-48ec-ac64-d99ba315bd40",
+      "id": "92aecab4-ef8f-4ff3-b38d-1c18de49c0a5",
       "name": "делаем их 1 item"
     },
     {
@@ -1046,10 +955,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        8944,
-        -624
+        416,
+        48
       ],
-      "id": "6d849ab8-e695-4703-b2ea-3ebe17b93397",
+      "id": "335f42c1-fe83-41ba-98e7-a2a0ab5a8fd8",
       "name": "Грузим анализ EDA1"
     },
     {
@@ -1073,10 +982,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        8944,
-        -448
+        416,
+        224
       ],
-      "id": "362e7455-f631-4d8e-9776-7a4c4d85aa21",
+      "id": "37c170b2-5b7d-4b6b-b80a-02640080cd20",
       "name": "Грузим финальную схему1"
     },
     {
@@ -1100,23 +1009,23 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        8944,
-        -272
+        416,
+        400
       ],
-      "id": "fbc17284-fce6-4d70-8134-b0bc1fdf6397",
+      "id": "a979719b-7b8b-43eb-a8eb-1db5a3489f27",
       "name": "Грузим метрики обученных моделей"
     },
     {
       "parameters": {
-        "numberInputs": 3
+        "numberInputs": 4
       },
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        9408,
-        -464
+        880,
+        192
       ],
-      "id": "85d4b980-591f-4ef0-a7ea-d88492a7abb9",
+      "id": "883fa073-a742-4760-9f5f-5ab113722c43",
       "name": "соединяем все в 1 json"
     },
     {
@@ -1126,25 +1035,25 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        9600,
-        -448
+        1072,
+        224
       ],
-      "id": "4509ba2f-eb44-40a6-8311-7b22aaaff32d",
+      "id": "c497743d-8df0-4870-b24b-232adcb2f5e4",
       "name": "Делаем это 1 item"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=GOAL\nAnalyze trained ML models and produce a structured business-oriented report.\n\nINPUT\nYou are given model evaluation results in EDA_ANALYSIS:\n{{ JSON.stringify($json.eda_analysis) }}\n\nFEATURES_SCHEMA:\n{{ JSON.stringify($json.features_schema) }}\n\nMODEL_METRICS:\n{{ JSON.stringify($json.model_metrics) }}\nPROJECT CONTEXT\nThe goal is to predict low customer review scores (low_score) for marketplace orders.\n\nTASK\n\n1. Identify the best performing model.\n2. Explain why this model is better using metrics (focus on F1 and recall).\n3. Evaluate model performance quality:\n   - Is performance acceptable?\n   - What are strengths and weaknesses?\n\n4. Analyze key factors influencing low_score:\n   - Delivery issues\n   - Pricing / freight\n   - Product categories\n   - Seller-related factors\n\n5. Provide business insights:\n   - What drives плохие отзывы?\n   - Какие основные проблемы в заказах?\n\n6. Provide actionable recommendations:\n   - logistics improvements\n   - pricing strategy\n   - seller quality control\n   - product category management\n\n7. Suggest next improvements for the ML pipeline:\n   - feature engineering ideas\n   - data improvements\n   - model improvements\n\nOUTPUT FORMAT\n\nReturn ONLY valid JSON:\n\n{\n  \"best_model\": {\n    \"name\": \"\",\n    \"reason\": \"\",\n    \"key_metrics\": {}\n  },\n  \"performance_assessment\": {\n    \"quality_level\": \"low | medium | high\",\n    \"strengths\": [],\n    \"weaknesses\": []\n  },\n  \"key_risk_factors\": [\n    {\n      \"factor\": \"\",\n      \"impact\": \"\",\n      \"explanation\": \"\"\n    }\n  ],\n  \"business_insights\": [],\n  \"recommendations\": {\n    \"logistics\": [],\n    \"pricing\": [],\n    \"sellers\": [],\n    \"products\": []\n  },\n  \"ml_improvements\": {\n    \"features\": [],\n    \"data\": [],\n    \"models\": []\n  }\n}",
+        "text": "=You are ML Business Report Agent.\n\nInput:\nEDA_ANALYSIS:\n{{ JSON.stringify($json.eda_analysis) }}\n\nFEATURES_SCHEMA:\n{{ JSON.stringify($json.features_schema) }}\n\nMODEL_METRICS:\n{{ JSON.stringify($json.model_metrics) }}\n\nContext:\nThe project predicts low customer review scores for marketplace orders.\nTarget column: low_score.\nTask type: binary classification.\n\nGoal:\nAnalyze model results and produce a concise business-oriented JSON report.\n\nFocus:\n- Best model selection\n- F1 and recall for low_score prediction\n- Practical business interpretation\n- Clear recommendations for logistics, pricing, sellers, and products\n- Next ML pipeline improvements\n\nRules:\n- Use only the provided inputs\n- Do not invent exact numbers if they are not present\n- Be concise and practical\n- Avoid generic explanations\n- Return only valid JSON\n- No markdown\n- No explanations outside JSON\n\nOutput JSON structure:\n\n{\n  \"best_model\": {\n    \"name\": \"\",\n    \"reason\": \"\",\n    \"key_metrics\": {}\n  },\n  \"performance_assessment\": {\n    \"quality_level\": \"low | medium | high\",\n    \"strengths\": [],\n    \"weaknesses\": []\n  },\n  \"key_risk_factors\": [\n    {\n      \"factor\": \"\",\n      \"impact\": \"\",\n      \"explanation\": \"\"\n    }\n  ],\n  \"business_insights\": [],\n  \"recommendations\": {\n    \"logistics\": [],\n    \"pricing\": [],\n    \"sellers\": [],\n    \"products\": []\n  },\n  \"ml_improvements\": {\n    \"features\": [],\n    \"data\": [],\n    \"models\": []\n  }\n}",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        9808,
-        -448
+        1728,
+        96
       ],
-      "id": "75b37326-b79e-4a14-943c-19adf34987db",
+      "id": "48d30341-30cd-4c69-a30f-14b0ddce3e0c",
       "name": "Делаем финальные бизнес выводы"
     },
     {
@@ -1155,10 +1064,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
       "typeVersion": 1,
       "position": [
-        9808,
-        -240
+        1728,
+        288
       ],
-      "id": "da093a3f-54df-4fe0-90d8-5440567d9337",
+      "id": "1402f7f9-2c35-4c2d-90a4-ecdf4df1a43b",
       "name": "Дипсик1",
       "credentials": {
         "openRouterApi": {
@@ -1174,10 +1083,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        10144,
-        -448
+        2064,
+        96
       ],
-      "id": "9750b64f-13c4-44d4-aff1-f5f1b6fe07aa",
+      "id": "aa628ce8-3764-4fae-9d3c-57d89c11a3b2",
       "name": "Чистим для сохранения в json"
     },
     {
@@ -1205,10 +1114,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        10352,
-        -448
+        2384,
+        -80
       ],
-      "id": "12b8e948-6009-4b93-8b72-e9d7e82fdbcb",
+      "id": "f0d50ae8-83ec-4a24-8b68-9024872f3042",
       "name": "Сохраняем наши выводы"
     },
     {
@@ -1220,10 +1129,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        6304,
-        -32
+        -2448,
+        688
       ],
-      "id": "3b415e5f-2cf7-4738-8efb-c2d0f23c6a3a",
+      "id": "7403fef5-7ea2-4519-94f2-8d336c3f3793",
       "name": "Обработка ошибки2"
     },
     {
@@ -1235,26 +1144,516 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        8624,
-        -64
+        416,
+        624
       ],
-      "id": "a1c0ae78-948a-4c97-b935-e3769a36838d",
+      "id": "15110faa-22f7-49fd-93bf-ae30bee401db",
       "name": "Обработка ошибки3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst now = new Date().toISOString();\nconst runId = now.replace(/[:.]/g, \"-\");\n\nstaticData.agent_memory = {\n  session: {\n    run_id: runId,\n    started_at: now,\n    current_stage: \"init\",\n    completed_stages: [],\n    artifacts: {},\n    retry_counters: {\n      merge: 0,\n      eda: 0,\n      features: 0,\n      ml: 0\n    },\n    last_error: null\n  },\n  best_model_meta: null,\n  run_history: []\n};\n\nreturn [{\n  json: {\n    ...inputJson,\n    run_id: runId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -11008,
+        672
+      ],
+      "id": "bd19653d-09a3-43f6-af55-1282c459e908",
+      "name": "Инициализируем память запуска"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filename",
+              "value": "best_model_meta.json"
+            },
+            {
+              "name": "target_dir",
+              "value": "memory"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -10800,
+        672
+      ],
+      "id": "52dc906e-7761-4ace-b8c1-1c82c07e629c",
+      "name": "Загружаем best_model_meta",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nstaticData.agent_memory = staticData.agent_memory || {};\nstaticData.agent_memory.best_model_meta = inputJson.content ?? null;\n\nreturn [{ json: inputJson }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10592,
+        672
+      ],
+      "id": "91772a2e-88df-4a96-ac62-7f8f055dc3a7",
+      "name": "Запоминаем best_model_meta"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "run_history",
+              "value": "memory"
+            },
+            {
+              "name": "target_dir",
+              "value": "memory"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -10384,
+        672
+      ],
+      "id": "35a0ed06-d3ac-42a6-8864-37bb5516254b",
+      "name": "Загружаем run_history",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nstaticData.agent_memory = staticData.agent_memory || {};\nstaticData.agent_memory.run_history = Array.isArray(inputJson.content)\n  ? inputJson.content\n  : [];\n\nreturn [{ json: inputJson }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -10176,
+        672
+      ],
+      "id": "7ab4d95b-c316-4dc2-a534-447600d930da",
+      "name": "Запоминаем run_history"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nstaticData.agent_memory = staticData.agent_memory || {};\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"merge\";\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -8848,
+        672
+      ],
+      "id": "df92975b-a5b8-4717-a303-a088afba86f3",
+      "name": "Фиксируем старт merge"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"session_\" + $json.memory_snapshot.run_id + \".json\",\n  target_dir: \"memory\",\n  content: $json.memory_snapshot\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -8608,
+        448
+      ],
+      "id": "c0e59a95-d91c-4cc0-9a53-a206d8ec6d3c",
+      "name": "Сохраняем session memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"merge_done\";\nmemory.completed_stages = [...new Set([...(memory.completed_stages || []), \"merge\"])];\nmemory.artifacts = {\n  ...(memory.artifacts || {}),\n  final_dataset: \"artifacts/final_dataset.csv\",\n  merge_plan: \"artifacts/merge_plan.json\"\n};\nmemory.last_error = null;\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -7072,
+        576
+      ],
+      "id": "8484bb12-c083-49ab-a715-f0912d4eb886",
+      "name": "Фиксируем успех merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.retry_counters.merge = (memory.retry_counters.merge || 0) + 1;\nmemory.last_error = {\n  stage: \"merge\",\n  returncode: inputJson.returncode ?? null,\n  stderr: inputJson.stderr ?? \"\",\n  log_path: inputJson.log_path ?? null\n};\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -7216,
+        704
+      ],
+      "id": "3d3268d6-fd53-42da-83e3-58e87b800447",
+      "name": "Фиксируем ошибку merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"eda\";\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -6528,
+        576
+      ],
+      "id": "22e2daf8-6c64-4d4f-adb7-d4dfd0c1fc23",
+      "name": "Фиксируем старт eda"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"eda_done\";\nmemory.completed_stages = [...new Set([...(memory.completed_stages || []), \"eda\"])];\nmemory.artifacts = {\n  ...(memory.artifacts || {}),\n  eda_result: \"artifacts/eda_result.json\"\n};\nmemory.last_error = null;\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5040,
+        560
+      ],
+      "id": "c9989b1f-3778-4847-b649-33539cd97b9d",
+      "name": "Фиксируем успех eda"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.retry_counters.eda = (memory.retry_counters.eda || 0) + 1;\nmemory.last_error = {\n  stage: \"eda\",\n  returncode: inputJson.returncode ?? null,\n  stderr: inputJson.stderr ?? \"\",\n  log_path: inputJson.log_path ?? null\n};\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5248,
+        672
+      ],
+      "id": "7052507f-c524-4a5b-9fbf-c8230dcd4351",
+      "name": "Фиксируем ошибку eda"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"features\";\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4000,
+        560
+      ],
+      "id": "8da2ed11-7c18-46d8-b98a-552efdc6685a",
+      "name": "Фиксируем старт features"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"features_done\";\nmemory.completed_stages = [...new Set([...(memory.completed_stages || []), \"features\"])];\nmemory.artifacts = {\n  ...(memory.artifacts || {}),\n  features_dataset: \"artifacts/features_dataset.csv\",\n  features_schema: \"artifacts/features_schema.json\"\n};\nmemory.last_error = null;\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2608,
+        208
+      ],
+      "id": "8b996914-dab8-4502-9ab2-1574c5cc9c2a",
+      "name": "Фиксируем успех features"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.retry_counters.features = (memory.retry_counters.features || 0) + 1;\nmemory.last_error = {\n  stage: \"features\",\n  returncode: inputJson.returncode ?? null,\n  stderr: inputJson.stderr ?? \"\",\n  log_path: inputJson.log_path ?? null\n};\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2624,
+        496
+      ],
+      "id": "05e26ede-0c41-481d-b3ae-a74766b38f74",
+      "name": "Фиксируем ошибку features"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\nconst agentMemory = staticData.agent_memory || {};\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_summary: {\n      previous_best: agentMemory.best_model_meta ?? null,\n      completed_stages: agentMemory.session?.completed_stages ?? [],\n      retry_counters: agentMemory.session?.retry_counters ?? {},\n      last_error: agentMemory.session?.last_error ?? null\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        368
+      ],
+      "id": "0f601470-bcfc-481a-a2bd-1c7b5326b969",
+      "name": "Добавляем память в ML контекст"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.current_stage = \"ml_done\";\nmemory.completed_stages = [...new Set([...(memory.completed_stages || []), \"ml\"])];\nmemory.artifacts = {\n  ...(memory.artifacts || {}),\n  model_metrics: \"artifacts/model_metrics.json\",\n  predictions: \"artifacts/predictions.csv\",\n  model_file: \"memory/best_model.pkl\"\n};\nmemory.last_error = null;\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -96
+      ],
+      "id": "528410f0-4b04-4b03-9a56-0464d2f6ddd8",
+      "name": "Фиксируем успех ml"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst memory = staticData.agent_memory.session;\n\nmemory.retry_counters.ml = (memory.retry_counters.ml || 0) + 1;\nmemory.last_error = {\n  stage: \"ml\",\n  returncode: inputJson.returncode ?? null,\n  stderr: inputJson.stderr ?? \"\",\n  log_path: inputJson.log_path ?? null\n};\n\nstaticData.agent_memory.session = memory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    memory_snapshot: memory\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        560
+      ],
+      "id": "cffbf34b-a01c-470f-a80b-b685db56c241",
+      "name": "Фиксируем ошибку ml"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst metrics = inputJson.model_metrics || {};\nconst previous = staticData.agent_memory?.best_model_meta ?? null;\n\nconst bestName = metrics.best_model ?? null;\nconst metricName = metrics.selection_metric ?? \"f1\";\nconst bestMetrics = bestName && metrics.models ? metrics.models[bestName] : {};\nconst currentScore = bestMetrics?.[metricName] ?? null;\nconst previousScore = previous?.best_score ?? -1;\n\nconst improved = currentScore !== null && currentScore > previousScore;\n\nconst currentMeta = {\n  best_model_name: bestName,\n  selection_metric: metricName,\n  best_score: currentScore,\n  metrics: bestMetrics,\n  updated_at: new Date().toISOString()\n};\n\nreturn [{\n  json: {\n    ...inputJson,\n    improved_champion: improved,\n    current_model_meta: currentMeta\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        224
+      ],
+      "id": "556b2ef5-5b44-404a-a7d3-6d1e87da5c2e",
+      "name": "Сравниваем с лучшей моделью"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d4a3d233-c6a9-470f-a5e8-a3b14b8716f3",
+              "leftValue": "={{ $json.improved_champion }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1712,
+        464
+      ],
+      "id": "0414d097-ef55-4f67-a098-2e841c13d520",
+      "name": "Новая модель лучше?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"best_model_meta.json\",\n  target_dir: \"memory\",\n  content: $json.current_model_meta\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1936,
+        448
+      ],
+      "id": "0f3b77fe-0f2e-4e10-bc2c-5f0d6e8dd71d",
+      "name": "Сохраняем best_model_meta"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\nconst staticData = $getWorkflowStaticData('global');\n\nconst agentMemory = staticData.agent_memory || {};\nconst history = agentMemory.run_history || [];\nconst session = agentMemory.session || {};\n\nhistory.push({\n  run_id: session.run_id,\n  finished_at: new Date().toISOString(),\n  best_model_name: inputJson.current_model_meta?.best_model_name ?? null,\n  best_score: inputJson.current_model_meta?.best_score ?? null,\n  selection_metric: inputJson.current_model_meta?.selection_metric ?? \"f1\",\n  completed_stages: session.completed_stages || [],\n  improved_champion: inputJson.improved_champion === true\n});\n\nsession.current_stage = \"finished\";\n\nagentMemory.run_history = history;\nagentMemory.session = session;\nstaticData.agent_memory = agentMemory;\n\nreturn [{\n  json: {\n    ...inputJson,\n    run_history: history,\n    memory_snapshot: session\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        448
+      ],
+      "id": "e99d8221-9b64-4966-8114-4d7aa1c4b2ab",
+      "name": "Обновляем run_history"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"run_history.json\",\n  target_dir: \"memory\",\n  content: $json.run_history\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2352,
+        448
+      ],
+      "id": "1dec8f0a-0e20-4890-a9f9-d5e9d7f6b505",
+      "name": "Сохраняем run_history"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"session_\" + $json.memory_snapshot.run_id + \".json\",\n  target_dir: \"memory\",\n  content: $json.memory_snapshot\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2560,
+        448
+      ],
+      "id": "9aa41460-fb8c-41f7-856b-0b9c4d0af165",
+      "name": "Сохраняем session memory1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"session_\" + $json.memory_snapshot.run_id + \".json\",\n  target_dir: \"memory\",\n  content: $json.memory_snapshot\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6864,
+        368
+      ],
+      "id": "9e746c0c-eed5-4cad-8efc-a375c1229035",
+      "name": "Сохраняем session memory2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/json-file",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  filename: \"session_\" + $json.memory_snapshot.run_id + \".json\",\n  target_dir: \"memory\",\n  content: $json.memory_snapshot\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -6992,
+        816
+      ],
+      "id": "4f504ce9-1f3b-4a42-8343-ea36360bc7d8",
+      "name": "Сохраняем session memory3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Python Code Generator Agent.\n\nInput:\n{{ JSON.stringify($json) }}\n\nTask:\nGenerate a Python script for EDA.\n\nImport block must be exactly:\n\nfrom pathlib import Path\nimport sys\n\nPROJECT_ROOT = Path(__file__).resolve().parents[1]\nif str(PROJECT_ROOT) not in sys.path:\n    sys.path.append(str(PROJECT_ROOT))\n\nfrom config import ARTIFACTS_DIR\n\nUse:\nARTIFACTS_DIR / \"final_dataset.csv\"\nARTIFACTS_DIR / \"eda_result.json\"\n\nRequirements:\n- Use pandas\n- Produce meaningful EDA\n- Save result as JSON\n\nConstraints:\n- Keep the code simple and concise\n- Do not overengineer\n- Do not create frameworks or complex abstractions\nLibrary compatibility requirements:\n\n- Use modern versions of libraries, but ensure backward compatibility.\n- For OneHotEncoder, always use a safe wrapper:\n\ndef make_onehot_encoder():\n    try:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse_output=True)\n    except TypeError:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse=True)\n\n- Do not use pd.np\n- Always import numpy as np\n- Do not use deprecated pandas methods (like Series.view)\n- Prefer astype instead of view for dtype conversion\n\n\nReturn only Python code.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -6384,
+        576
+      ],
+      "id": "9dd093e8-b1e8-478c-b24f-3bb0d5afc833",
+      "name": "Генерируем код для EDA"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/run-script",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"filename\": \"generated_merge.py\",\n  \"args\": [],\n  \"timeout_seconds\": 300\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -7664,
+        672
+      ],
+      "id": "b055d114-c152-4ad6-bfbf-73c8ec251e34",
+      "name": "Запускаем код локально"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/schema/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"source_dir\": \"artifacts\",\n  \"files\": [\"features_dataset.csv\"],\n  \"output_filename\": \"features_schema.json\",\n  \"timeout_seconds\": 300\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2384,
+        384
+      ],
+      "id": "85ab48bd-0e78-44a0-8d7e-5380540fe782",
+      "name": "создаем схему нового датасета"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -11216,
+        672
+      ],
+      "id": "a29bf677-e976-44fc-9681-566c9cd7bdd9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are Python Code Generator Agent.\n\nInput:\nfeature engineering plan JSON:\n{{ JSON.stringify($json) }}\n\nTask:\nGenerate a Python script for preprocessing and feature engineering.\n\nImport block must be exactly:\n\nfrom pathlib import Path\nimport sys\n\nPROJECT_ROOT = Path(__file__).resolve().parents[1]\nif str(PROJECT_ROOT) not in sys.path:\n    sys.path.append(str(PROJECT_ROOT))\n\nfrom config import ARTIFACTS_DIR\n\nUse:\nInput file: ARTIFACTS_DIR / \"final_dataset.csv\"\nOutput file: ARTIFACTS_DIR / \"features_dataset.csv\"\n\nRequirements:\n- Use pandas and numpy\n- Apply only preprocessing and feature creation described in the input JSON\n- Drop only columns listed for exclusion\n- Create new columns from feature_engineering_plan when source columns exist\n- Avoid target leakage\n- Handle missing values and division by zero reasonably\n- Keep the code simple and concise\n- Do not build a generic framework\n- Do not add model training or EDA\n- Print only minimal logs\n- Save the final dataset\nWhen using np.select with string choices, default must also be a string such as \"unknown\", not np.nan.\nDo not mix string choices with numeric/float defaults in np.select.\nLibrary compatibility requirements:\n\n- Use modern versions of libraries, but ensure backward compatibility.\n- For OneHotEncoder, always use a safe wrapper:\n\ndef make_onehot_encoder():\n    try:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse_output=True)\n    except TypeError:\n        return OneHotEncoder(handle_unknown=\"ignore\", sparse=True)\n\n- Do not use pd.np\n- Always import numpy as np\n- Do not use deprecated pandas methods (like Series.view)\n- Prefer astype instead of view for dtype conversion\n\nReturn only Python code.\nNo markdown.\nNo explanations.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -3824,
+        400
+      ],
+      "id": "acf73d75-0ca2-4394-8670-54e868eec5d7",
+      "name": "Генерируем код для feature engineering"
     }
   ],
   "pinData": {},
   "connections": {
-    "Загрузка файлов": {
-      "main": [
-        [
-          {
-            "node": "Проверка на корректность файлов",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Анализируем датасеты для создания merge схемы": {
       "main": [
         [
@@ -1275,7 +1674,7 @@
             "index": 0
           },
           {
-            "node": "Генерируем код для merge",
+            "node": "Фиксируем старт merge",
             "type": "main",
             "index": 0
           }
@@ -1298,17 +1697,6 @@
         [
           {
             "node": "Сохраняем код локально",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Проверка на корректность файлов": {
-      "main": [
-        [
-          {
-            "node": "Генерация схемы",
             "type": "main",
             "index": 0
           }
@@ -1348,11 +1736,6 @@
         ]
       ]
     },
-    "Сохраняем merge схему": {
-      "main": [
-        []
-      ]
-    },
     "qwen1": {
       "ai_languageModel": [
         [
@@ -1386,29 +1769,18 @@
         ]
       ]
     },
-    "Запускаем код локально": {
-      "main": [
-        [
-          {
-            "node": "Валидация",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Валидация": {
       "main": [
         [
           {
-            "node": "Создаем схему нового датасета",
+            "node": "Фиксируем успех merge",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Обработка ошибки",
+            "node": "Фиксируем ошибку merge",
             "type": "main",
             "index": 0
           }
@@ -1463,14 +1835,14 @@
       "main": [
         [
           {
-            "node": "Загружаем результаты EDA",
+            "node": "Фиксируем успех eda",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Обработка ошибки1",
+            "node": "Фиксируем ошибку eda",
             "type": "main",
             "index": 0
           }
@@ -1497,7 +1869,7 @@
             "index": 0
           },
           {
-            "node": "Генерируем код для merge1",
+            "node": "Фиксируем старт features",
             "type": "main",
             "index": 0
           }
@@ -1508,7 +1880,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "Генерируем код для merge1",
+            "node": "Генерируем код для feature engineering",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -1520,17 +1892,6 @@
         [
           {
             "node": "Сохраняем код локально2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Генерируем код для merge1": {
-      "main": [
-        [
-          {
-            "node": "Очищаем для сохранения2",
             "type": "main",
             "index": 0
           }
@@ -1552,19 +1913,19 @@
       "main": [
         [
           {
-            "node": "Запускаем feature_chema_extractor",
+            "node": "Фиксируем успех features",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Грузим анализ EDA",
+            "node": "создаем схему нового датасета",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Обработка ошибки2",
+            "node": "Фиксируем ошибку features",
             "type": "main",
             "index": 0
           }
@@ -1654,11 +2015,16 @@
             "node": "Грузим финальную схему1",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Фиксируем успех ml",
+            "type": "main",
+            "index": 0
           }
         ],
         [
           {
-            "node": "Обработка ошибки3",
+            "node": "Фиксируем ошибку ml",
             "type": "main",
             "index": 0
           }
@@ -1676,11 +2042,6 @@
         ]
       ]
     },
-    "Загрузка merge схемы": {
-      "main": [
-        []
-      ]
-    },
     "Создаем схему нового датасета": {
       "main": [
         [
@@ -1696,18 +2057,7 @@
       "main": [
         [
           {
-            "node": "Анализируем новую схему",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Анализируем новую схему": {
-      "main": [
-        [
-          {
-            "node": "Очищаем для сохранения1",
+            "node": "Фиксируем старт eda",
             "type": "main",
             "index": 0
           }
@@ -1718,7 +2068,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "Анализируем новую схему",
+            "node": "Генерируем код для EDA",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -1758,11 +2108,6 @@
         ]
       ]
     },
-    "Грузим анализ": {
-      "main": [
-        []
-      ]
-    },
     "Запускаем код локально2": {
       "main": [
         [
@@ -1779,17 +2124,6 @@
         [
           {
             "node": "соединяем json",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Запускаем feature_chema_extractor": {
-      "main": [
-        [
-          {
-            "node": "Грузим финальную схему",
             "type": "main",
             "index": 0
           }
@@ -1822,7 +2156,7 @@
       "main": [
         [
           {
-            "node": "Генерируем код для обучения моделей",
+            "node": "Добавляем память в ML контекст",
             "type": "main",
             "index": 0
           }
@@ -1835,7 +2169,7 @@
           {
             "node": "соединяем все в 1 json",
             "type": "main",
-            "index": 0
+            "index": 1
           }
         ]
       ]
@@ -1846,7 +2180,7 @@
           {
             "node": "соединяем все в 1 json",
             "type": "main",
-            "index": 1
+            "index": 2
           }
         ]
       ]
@@ -1857,7 +2191,7 @@
           {
             "node": "соединяем все в 1 json",
             "type": "main",
-            "index": 2
+            "index": 3
           }
         ]
       ]
@@ -1877,7 +2211,7 @@
       "main": [
         [
           {
-            "node": "Делаем финальные бизнес выводы",
+            "node": "Сравниваем с лучшей моделью",
             "type": "main",
             "index": 0
           }
@@ -1949,6 +2283,328 @@
           }
         ]
       ]
+    },
+    "Инициализируем память запуска": {
+      "main": [
+        [
+          {
+            "node": "Загружаем best_model_meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загружаем best_model_meta": {
+      "main": [
+        [
+          {
+            "node": "Запоминаем best_model_meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запоминаем best_model_meta": {
+      "main": [
+        [
+          {
+            "node": "Загружаем run_history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загружаем run_history": {
+      "main": [
+        [
+          {
+            "node": "Запоминаем run_history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запоминаем run_history": {
+      "main": [
+        [
+          {
+            "node": "Генерация схемы",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем старт merge": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем session memory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Генерируем код для merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем успех merge": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем session memory2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Создаем схему нового датасета",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем ошибку merge": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем session memory3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Обработка ошибки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем старт eda": {
+      "main": [
+        [
+          {
+            "node": "Генерируем код для EDA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем успех eda": {
+      "main": [
+        [
+          {
+            "node": "Загружаем результаты EDA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем ошибку eda": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем старт features": {
+      "main": [
+        [
+          {
+            "node": "Генерируем код для feature engineering",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем успех features": {
+      "main": [
+        [
+          {
+            "node": "Грузим анализ EDA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем ошибку features": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Добавляем память в ML контекст": {
+      "main": [
+        [
+          {
+            "node": "Генерируем код для обучения моделей",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем успех ml": {
+      "main": [
+        [
+          {
+            "node": "соединяем все в 1 json",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фиксируем ошибку ml": {
+      "main": [
+        [
+          {
+            "node": "Обработка ошибки3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сравниваем с лучшей моделью": {
+      "main": [
+        [
+          {
+            "node": "Делаем финальные бизнес выводы",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Новая модель лучше?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Новая модель лучше?": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем best_model_meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохраняем best_model_meta": {
+      "main": [
+        [
+          {
+            "node": "Обновляем run_history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Обновляем run_history": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем run_history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сохраняем run_history": {
+      "main": [
+        [
+          {
+            "node": "Сохраняем session memory1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Загрузка merge схемы": {
+      "main": [
+        []
+      ]
+    },
+    "Генерируем код для EDA": {
+      "main": [
+        [
+          {
+            "node": "Очищаем для сохранения1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запускаем код локально": {
+      "main": [
+        [
+          {
+            "node": "Валидация",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "создаем схему нового датасета": {
+      "main": [
+        [
+          {
+            "node": "Грузим финальную схему",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Инициализируем память запуска",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Генерируем код для feature engineering": {
+      "main": [
+        [
+          {
+            "node": "Очищаем для сохранения2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -1956,11 +2612,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "e9be8ed7-dc09-43be-a728-7f6583854e51",
+  "versionId": "7df8cf1b-f27c-4577-be69-33cc2b1a0fca",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "b624faf4588a8fef7678f16488c91692c14fa9edcc227fb62be758dc326c37dd"
   },
-  "id": "z79stPBsHiEmTmvK",
+  "id": "8vnqR9iGEJDiFwsp",
   "tags": []
 }

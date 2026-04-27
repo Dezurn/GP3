@@ -27,25 +27,24 @@ ENV/
 !.env.example
 
 # Logs and temporary files
-logs/
+logs/*
 *.log
 tmp/
 temp/
 
 # Data and generated artifacts
-датасеты/
-datasets/
-data/raw/
-artifacts/
-memory/
+data/raw/*
+artifacts/*
+memory/*
+generated_code/*
 *.pkl
 *.joblib
 *.model
 
 # Large generated outputs
 *.csv
+!datasets/*.csv
 *.parquet
 *.feather
 *.sqlite
 *.db
-

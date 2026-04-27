@@ -1,15 +1,10 @@
-from pathlib import Path
 import subprocess
 
-
-BASE_DIR = Path("/Users/dezurn/Desktop/СМАДиМО/ГП3")
-DATA_DIR = BASE_DIR / "датасеты"
-ARTIFACTS_DIR = BASE_DIR / "artifacts"
-SCRIPTS_DIR = BASE_DIR / "scripts"
+from config import ARTIFACTS_DIR, DATA_DIR, SCRIPTS_DIR, ensure_directories
 
 
 def run_schema_extraction():
-    ARTIFACTS_DIR.mkdir(exist_ok=True)
+    ensure_directories()
 
     output_file = ARTIFACTS_DIR / "schema.json"
 

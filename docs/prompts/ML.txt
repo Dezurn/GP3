@@ -23,10 +23,10 @@ from sklearn.metrics import (
     average_precision_score,
 )
 
-DATASET_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv"
-METRICS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/model_metrics.json"
-PREDICTIONS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/predictions.csv"
-MODEL_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/memory/best_model.pkl"
+DATASET_PATH = "ARTIFACTS_DIR / "features_dataset.csv""
+METRICS_PATH = "ARTIFACTS_DIR / "model_metrics.json""
+PREDICTIONS_PATH = "ARTIFACTS_DIR / "predictions.csv""
+MODEL_PATH = "MEMORY_DIR / "best_model.pkl""
 
 TARGET_COL = "low_score"
 

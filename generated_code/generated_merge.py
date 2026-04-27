@@ -1,197 +1,127 @@
-import json
-import os
-import numpy as np
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.append(str(PROJECT_ROOT))
+
+from config import DATA_DIR, ARTIFACTS_DIR
+
 import pandas as pd
-
-DATA_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv"
-OUTPUT_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/eda_result.json"
-TARGET_COL = "low_score"
+import numpy as np
 
 
-def is_datetime_like(series: pd.Series, threshold: float = 0.8) -> bool:
-    if pd.api.types.is_datetime64_any_dtype(series):
-        return True
-    if not pd.api.types.is_object_dtype(series):
-        return False
-
-    non_null = series.dropna()
-    if non_null.empty:
-        return False
-
-    parsed = pd.to_datetime(non_null, errors="coerce", infer_datetime_format=True)
-    ratio = parsed.notna().mean()
-    return ratio >= threshold
+# Load only files listed in merge_plan
+orders = pd.read_csv(Path(DATA_DIR) / "olist_orders_dataset.csv")
+order_items = pd.read_csv(Path(DATA_DIR) / "olist_order_items_dataset.csv")
+order_payments = pd.read_csv(Path(DATA_DIR) / "olist_order_payments_dataset.csv")
+order_reviews = pd.read_csv(Path(DATA_DIR) / "olist_order_reviews_dataset.csv")
+customers = pd.read_csv(Path(DATA_DIR) / "olist_customers_dataset.csv")
+products = pd.read_csv(Path(DATA_DIR) / "olist_products_dataset.csv")
+sellers = pd.read_csv(Path(DATA_DIR) / "olist_sellers_dataset.csv")
+category_translation = pd.read_csv(Path(DATA_DIR) / "product_category_name_translation.csv")
 
 
-def detect_column_type(col_name: str, series: pd.Series) -> str:
-    if pd.api.types.is_bool_dtype(series):
-        return "categorical"
-
-    if pd.api.types.is_numeric_dtype(series):
-        return "numeric"
-
-    if is_datetime_like(series):
-        return "datetime"
-
-    if pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series):
-        name_lower = col_name.lower()
-        if name_lower.endswith("_id") or name_lower == "id" or "_id_" in name_lower:
-            return "categorical"
-
-        non_null = series.dropna().astype(str)
-        if non_null.empty:
-            return "categorical"
-
-        avg_len = non_null.str.len().mean()
-        max_len = non_null.str.len().max()
-        nunique = non_null.nunique(dropna=True)
-        unique_ratio = nunique / len(non_null) if len(non_null) > 0 else 0.0
-
-        if (avg_len >= 20 and unique_ratio >= 0.5) or (max_len >= 100):
-            return "text"
-
-        return "categorical"
-
-    return "categorical"
+def reduce_duplicate_order_id(df: pd.DataFrame) -> pd.DataFrame:
+    if "order_id" in df.columns and df["order_id"].duplicated().any():
+        return df.groupby("order_id").first().reset_index()
+    return df
 
 
-def safe_number(x):
-    if pd.isna(x):
-        return None
-    if isinstance(x, (np.integer,)):
-        return int(x)
-    if isinstance(x, (np.floating,)):
-        return float(x)
-    return x
+# Build aggregated tables referenced by merge_plan
+order_items_aggregated = (
+    order_items.groupby("order_id", as_index=False)
+    .agg(
+        total_price=("price", "sum"),
+        total_freight=("freight_value", "sum"),
+        product_count=("product_id", "count"),
+        seller_count=("seller_id", "nunique"),
+        main_product_id=("product_id", "first"),
+        main_seller_id=("seller_id", "first"),
+    )
+)
 
+order_payments_aggregated = (
+    order_payments.groupby("order_id", as_index=False)
+    .agg(
+        total_payment=("payment_value", "sum"),
+        payment_type_count=("payment_type", "nunique"),
+    )
+)
 
-def main():
-    df = pd.read_csv(DATA_PATH, low_memory=False)
+order_reviews_aggregated = (
+    order_reviews.groupby("order_id", as_index=False)
+    .agg(
+        avg_review_score=("review_score", "mean"),
+        review_score=("review_score", "first"),
+    )
+)
 
-    # Column type detection
-    col_types = {}
-    type_groups = {"numeric": [], "categorical": [], "datetime": [], "text": []}
+# Apply duplicate-order_id reduction rule where needed
+orders = reduce_duplicate_order_id(orders)
+order_items_aggregated = reduce_duplicate_order_id(order_items_aggregated)
+order_payments_aggregated = reduce_duplicate_order_id(order_payments_aggregated)
+order_reviews_aggregated = reduce_duplicate_order_id(order_reviews_aggregated)
 
-    for col in df.columns:
-        ctype = detect_column_type(col, df[col])
-        col_types[col] = ctype
-        type_groups[ctype].append(col)
+# Merge steps from merge_plan
+# 7) olist_products_dataset.csv + product_category_name_translation.csv
+products_merged = products.merge(
+    category_translation,
+    on="product_category_name",
+    how="left",
+)
 
-    # Convert detected datetime columns
-    for col in type_groups["datetime"]:
-        if not pd.api.types.is_datetime64_any_dtype(df[col]):
-            df[col] = pd.to_datetime(df[col], errors="coerce", infer_datetime_format=True)
+# 5) olist_order_items_aggregated.csv + olist_products_dataset.csv
+order_items_merged = order_items_aggregated.merge(
+    products_merged,
+    left_on="main_product_id",
+    right_on="product_id",
+    how="left",
+)
 
-    # Overview
-    overview = {
-        "rows": int(df.shape[0]),
-        "columns": int(df.shape[1]),
-    }
+# 6) olist_order_items_aggregated.csv + olist_sellers_dataset.csv
+order_items_merged = order_items_merged.merge(
+    sellers,
+    left_on="main_seller_id",
+    right_on="seller_id",
+    how="left",
+)
 
-    # Missing values
-    missing = {}
-    total_rows = len(df)
-    for col in df.columns:
-        miss_count = int(df[col].isna().sum())
-        miss_pct = float((miss_count / total_rows) * 100.0) if total_rows > 0 else 0.0
-        missing[col] = {
-            "missing_count": miss_count,
-            "missing_percentage": miss_pct,
-        }
+# 1) olist_orders_dataset.csv + olist_customers_dataset.csv
+final_df = orders.merge(
+    customers,
+    on="customer_id",
+    how="left",
+)
 
-    # Numeric features
-    numeric = {}
-    numeric_cols = [c for c in type_groups["numeric"] if c != TARGET_COL]
-    for col in numeric_cols:
-        s = df[col]
-        numeric[col] = {
-            "mean": safe_number(s.mean()),
-            "std": safe_number(s.std()),
-            "min": safe_number(s.min()),
-            "max": safe_number(s.max()),
-            "median": safe_number(s.median()),
-        }
+# 2) olist_orders_dataset.csv + olist_order_items_aggregated.csv
+final_df = final_df.merge(
+    order_items_merged,
+    on="order_id",
+    how="left",
+)
 
-    # Categorical features
-    categorical = {}
-    for col in type_groups["categorical"]:
-        s = df[col]
-        vc = s.value_counts(dropna=False).head(5)
-        top_values = []
-        for val, cnt in vc.items():
-            if pd.isna(val):
-                val_out = "NaN"
-            else:
-                val_out = str(val)
-            top_values.append({"value": val_out, "count": int(cnt)})
+# 3) olist_orders_dataset.csv + olist_order_payments_aggregated.csv
+final_df = final_df.merge(
+    order_payments_aggregated,
+    on="order_id",
+    how="left",
+)
 
-        categorical[col] = {
-            "unique_values_count": int(s.nunique(dropna=True)),
-            "top_5_values": top_values,
-        }
+# 4) olist_orders_dataset.csv + olist_order_reviews_aggregated.csv
+final_df = final_df.merge(
+    order_reviews_aggregated,
+    on="order_id",
+    how="left",
+)
 
-    # Target analysis
-    target = {}
-    if TARGET_COL in df.columns:
-        t = df[TARGET_COL]
-        dist = t.value_counts(dropna=False)
-        percentages = (dist / len(t) * 100.0) if len(t) > 0 else dist * 0.0
+# Create target if target_definition exists
+if "review_score" in final_df.columns:
+    low_score_mask = final_df["review_score"].le(2)
+    low_score_mask = low_score_mask.where(final_df["review_score"].notna())
+    final_df["low_score"] = low_score_mask.astype("Int64")
 
-        class_distribution = {}
-        class_percentages = {}
-        for idx, cnt in dist.items():
-            key = "NaN" if pd.isna(idx) else str(idx)
-            class_distribution[key] = int(cnt)
-            class_percentages[key] = float(percentages.loc[idx])
-
-        target = {
-            "column": TARGET_COL,
-            "class_distribution": class_distribution,
-            "class_percentages": class_percentages,
-        }
-
-    # Correlations with target
-    correlations = {}
-    if TARGET_COL in df.columns:
-        t = df[TARGET_COL]
-        target_numeric = None
-
-        if pd.api.types.is_bool_dtype(t):
-            target_numeric = t.astype(float)
-        elif pd.api.types.is_numeric_dtype(t):
-            target_numeric = pd.to_numeric(t, errors="coerce")
-        else:
-            unique_non_null = t.dropna().unique()
-            if len(unique_non_null) == 2:
-                mapping = {unique_non_null[0]: 0, unique_non_null[1]: 1}
-                target_numeric = t.map(mapping).astype(float)
-
-        if target_numeric is not None:
-            for col in numeric_cols:
-                pair = pd.concat([pd.to_numeric(df[col], errors="coerce"), target_numeric], axis=1).dropna()
-                corr_val = pair.iloc[:, 0].corr(pair.iloc[:, 1]) if len(pair) > 1 else np.nan
-                correlations[col] = None if pd.isna(corr_val) else float(corr_val)
-
-    result = {
-        "overview": overview,
-        "columns": {
-            "by_column": col_types,
-            "numeric": type_groups["numeric"],
-            "categorical": type_groups["categorical"],
-            "datetime": type_groups["datetime"],
-            "text": type_groups["text"],
-        },
-        "missing": missing,
-        "numeric": numeric,
-        "categorical": categorical,
-        "target": target,
-        "correlations": correlations,
-    }
-
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
-
-
-if __name__ == "__main__":
-    main()
+# Save final dataset
+output_path = Path(ARTIFACTS_DIR) / "final_dataset.csv"
+output_path.parent.mkdir(parents=True, exist_ok=True)
+final_df.to_csv(output_path, index=False)

@@ -1,380 +1,435 @@
 {
-  "overview": {
+  "dataset_path": "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv",
+  "shape": {
     "rows": 99441,
-    "columns": 40
+    "columns": 37
   },
-  "columns": {
-    "by_column": {
-      "order_id": "categorical",
-      "customer_id": "categorical",
-      "order_status": "categorical",
-      "order_purchase_timestamp": "datetime",
-      "order_approved_at": "datetime",
-      "order_delivered_carrier_date": "datetime",
-      "order_delivered_customer_date": "datetime",
-      "order_estimated_delivery_date": "datetime",
-      "customer_unique_id": "categorical",
-      "customer_zip_code_prefix": "numeric",
-      "customer_city": "categorical",
-      "customer_state": "categorical",
-      "order_item_id": "numeric",
-      "product_id": "categorical",
-      "seller_id": "categorical",
-      "shipping_limit_date": "datetime",
-      "price": "numeric",
-      "freight_value": "numeric",
-      "payment_sequential": "numeric",
-      "payment_type": "categorical",
-      "payment_installments": "numeric",
-      "payment_value": "numeric",
-      "review_id": "categorical",
-      "review_score": "numeric",
-      "review_comment_title": "categorical",
-      "review_comment_message": "text",
-      "review_creation_date": "datetime",
-      "review_answer_timestamp": "datetime",
-      "product_category_name": "categorical",
-      "product_name_lenght": "numeric",
-      "product_description_lenght": "numeric",
-      "product_photos_qty": "numeric",
-      "product_weight_g": "numeric",
-      "product_length_cm": "numeric",
-      "product_height_cm": "numeric",
-      "product_width_cm": "numeric",
-      "seller_zip_code_prefix": "numeric",
-      "seller_city": "categorical",
-      "seller_state": "categorical",
-      "low_score": "categorical"
-    },
-    "numeric": [
-      "customer_zip_code_prefix",
-      "order_item_id",
-      "price",
-      "freight_value",
-      "payment_sequential",
-      "payment_installments",
-      "payment_value",
-      "review_score",
-      "product_name_lenght",
-      "product_description_lenght",
-      "product_photos_qty",
-      "product_weight_g",
-      "product_length_cm",
-      "product_height_cm",
-      "product_width_cm",
-      "seller_zip_code_prefix"
-    ],
-    "categorical": [
-      "order_id",
-      "customer_id",
-      "order_status",
-      "customer_unique_id",
-      "customer_city",
-      "customer_state",
-      "product_id",
-      "seller_id",
-      "payment_type",
-      "review_id",
-      "review_comment_title",
-      "product_category_name",
-      "seller_city",
-      "seller_state",
-      "low_score"
-    ],
-    "datetime": [
-      "order_purchase_timestamp",
-      "order_approved_at",
-      "order_delivered_carrier_date",
-      "order_delivered_customer_date",
-      "order_estimated_delivery_date",
-      "shipping_limit_date",
-      "review_creation_date",
-      "review_answer_timestamp"
-    ],
-    "text": [
-      "review_comment_message"
-    ]
+  "duplicate_rows": 0,
+  "columns": [
+    "order_id",
+    "customer_id",
+    "order_status",
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date",
+    "customer_unique_id",
+    "customer_zip_code_prefix",
+    "customer_city",
+    "customer_state",
+    "total_price",
+    "total_freight",
+    "product_count",
+    "seller_count",
+    "main_product_id",
+    "main_seller_id",
+    "product_id",
+    "product_category_name",
+    "product_name_lenght",
+    "product_description_lenght",
+    "product_photos_qty",
+    "product_weight_g",
+    "product_length_cm",
+    "product_height_cm",
+    "product_width_cm",
+    "product_category_name_english",
+    "seller_id",
+    "seller_zip_code_prefix",
+    "seller_city",
+    "seller_state",
+    "total_payment",
+    "payment_type_count",
+    "avg_review_score",
+    "review_score",
+    "low_score"
+  ],
+  "dtypes": {
+    "order_id": "object",
+    "customer_id": "object",
+    "order_status": "object",
+    "order_purchase_timestamp": "object",
+    "order_approved_at": "object",
+    "order_delivered_carrier_date": "object",
+    "order_delivered_customer_date": "object",
+    "order_estimated_delivery_date": "object",
+    "customer_unique_id": "object",
+    "customer_zip_code_prefix": "int64",
+    "customer_city": "object",
+    "customer_state": "object",
+    "total_price": "float64",
+    "total_freight": "float64",
+    "product_count": "float64",
+    "seller_count": "float64",
+    "main_product_id": "object",
+    "main_seller_id": "object",
+    "product_id": "object",
+    "product_category_name": "object",
+    "product_name_lenght": "float64",
+    "product_description_lenght": "float64",
+    "product_photos_qty": "float64",
+    "product_weight_g": "float64",
+    "product_length_cm": "float64",
+    "product_height_cm": "float64",
+    "product_width_cm": "float64",
+    "product_category_name_english": "object",
+    "seller_id": "object",
+    "seller_zip_code_prefix": "float64",
+    "seller_city": "object",
+    "seller_state": "object",
+    "total_payment": "float64",
+    "payment_type_count": "float64",
+    "avg_review_score": "float64",
+    "review_score": "float64",
+    "low_score": "float64"
   },
   "missing": {
-    "order_id": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
+    "count_by_column": {
+      "order_id": 0,
+      "customer_id": 0,
+      "order_status": 0,
+      "order_purchase_timestamp": 0,
+      "order_approved_at": 160,
+      "order_delivered_carrier_date": 1783,
+      "order_delivered_customer_date": 2965,
+      "order_estimated_delivery_date": 0,
+      "customer_unique_id": 0,
+      "customer_zip_code_prefix": 0,
+      "customer_city": 0,
+      "customer_state": 0,
+      "total_price": 775,
+      "total_freight": 775,
+      "product_count": 775,
+      "seller_count": 775,
+      "main_product_id": 775,
+      "main_seller_id": 775,
+      "product_id": 775,
+      "product_category_name": 2191,
+      "product_name_lenght": 2191,
+      "product_description_lenght": 2191,
+      "product_photos_qty": 2191,
+      "product_weight_g": 791,
+      "product_length_cm": 791,
+      "product_height_cm": 791,
+      "product_width_cm": 791,
+      "product_category_name_english": 2212,
+      "seller_id": 775,
+      "seller_zip_code_prefix": 775,
+      "seller_city": 775,
+      "seller_state": 775,
+      "total_payment": 1,
+      "payment_type_count": 1,
+      "avg_review_score": 768,
+      "review_score": 768,
+      "low_score": 768
     },
-    "customer_id": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "order_status": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "order_purchase_timestamp": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "order_approved_at": {
-      "missing_count": 160,
-      "missing_percentage": 0.1608994278014099
-    },
-    "order_delivered_carrier_date": {
-      "missing_count": 1783,
-      "missing_percentage": 1.7930229985619612
-    },
-    "order_delivered_customer_date": {
-      "missing_count": 2965,
-      "missing_percentage": 2.981667521444877
-    },
-    "order_estimated_delivery_date": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "customer_unique_id": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "customer_zip_code_prefix": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "customer_city": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "customer_state": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
-    },
-    "order_item_id": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "product_id": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "seller_id": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "shipping_limit_date": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "price": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "freight_value": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "payment_sequential": {
-      "missing_count": 1,
-      "missing_percentage": 0.0010056214237588116
-    },
-    "payment_type": {
-      "missing_count": 1,
-      "missing_percentage": 0.0010056214237588116
-    },
-    "payment_installments": {
-      "missing_count": 1,
-      "missing_percentage": 0.0010056214237588116
-    },
-    "payment_value": {
-      "missing_count": 1,
-      "missing_percentage": 0.0010056214237588116
-    },
-    "review_id": {
-      "missing_count": 768,
-      "missing_percentage": 0.7723172534467675
-    },
-    "review_score": {
-      "missing_count": 768,
-      "missing_percentage": 0.7723172534467675
-    },
-    "review_comment_title": {
-      "missing_count": 87888,
-      "missing_percentage": 88.38205569131445
-    },
-    "review_comment_message": {
-      "missing_count": 58605,
-      "missing_percentage": 58.934443539385164
-    },
-    "review_creation_date": {
-      "missing_count": 768,
-      "missing_percentage": 0.7723172534467675
-    },
-    "review_answer_timestamp": {
-      "missing_count": 768,
-      "missing_percentage": 0.7723172534467675
-    },
-    "product_category_name": {
-      "missing_count": 2191,
-      "missing_percentage": 2.2033165394555567
-    },
-    "product_name_lenght": {
-      "missing_count": 2191,
-      "missing_percentage": 2.2033165394555567
-    },
-    "product_description_lenght": {
-      "missing_count": 2191,
-      "missing_percentage": 2.2033165394555567
-    },
-    "product_photos_qty": {
-      "missing_count": 2191,
-      "missing_percentage": 2.2033165394555567
-    },
-    "product_weight_g": {
-      "missing_count": 791,
-      "missing_percentage": 0.7954465461932202
-    },
-    "product_length_cm": {
-      "missing_count": 791,
-      "missing_percentage": 0.7954465461932202
-    },
-    "product_height_cm": {
-      "missing_count": 791,
-      "missing_percentage": 0.7954465461932202
-    },
-    "product_width_cm": {
-      "missing_count": 791,
-      "missing_percentage": 0.7954465461932202
-    },
-    "seller_zip_code_prefix": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "seller_city": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "seller_state": {
-      "missing_count": 775,
-      "missing_percentage": 0.7793566034130791
-    },
-    "low_score": {
-      "missing_count": 0,
-      "missing_percentage": 0.0
+    "percent_by_column": {
+      "order_id": 0.0,
+      "customer_id": 0.0,
+      "order_status": 0.0,
+      "order_purchase_timestamp": 0.0,
+      "order_approved_at": 0.1609,
+      "order_delivered_carrier_date": 1.793,
+      "order_delivered_customer_date": 2.9817,
+      "order_estimated_delivery_date": 0.0,
+      "customer_unique_id": 0.0,
+      "customer_zip_code_prefix": 0.0,
+      "customer_city": 0.0,
+      "customer_state": 0.0,
+      "total_price": 0.7794,
+      "total_freight": 0.7794,
+      "product_count": 0.7794,
+      "seller_count": 0.7794,
+      "main_product_id": 0.7794,
+      "main_seller_id": 0.7794,
+      "product_id": 0.7794,
+      "product_category_name": 2.2033,
+      "product_name_lenght": 2.2033,
+      "product_description_lenght": 2.2033,
+      "product_photos_qty": 2.2033,
+      "product_weight_g": 0.7954,
+      "product_length_cm": 0.7954,
+      "product_height_cm": 0.7954,
+      "product_width_cm": 0.7954,
+      "product_category_name_english": 2.2244,
+      "seller_id": 0.7794,
+      "seller_zip_code_prefix": 0.7794,
+      "seller_city": 0.7794,
+      "seller_state": 0.7794,
+      "total_payment": 0.001,
+      "payment_type_count": 0.001,
+      "avg_review_score": 0.7723,
+      "review_score": 0.7723,
+      "low_score": 0.7723
     }
   },
-  "numeric": {
+  "numeric_columns": [
+    "customer_zip_code_prefix",
+    "total_price",
+    "total_freight",
+    "product_count",
+    "seller_count",
+    "product_name_lenght",
+    "product_description_lenght",
+    "product_photos_qty",
+    "product_weight_g",
+    "product_length_cm",
+    "product_height_cm",
+    "product_width_cm",
+    "seller_zip_code_prefix",
+    "total_payment",
+    "payment_type_count",
+    "avg_review_score",
+    "review_score",
+    "low_score"
+  ],
+  "categorical_columns": [
+    "order_id",
+    "customer_id",
+    "order_status",
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date",
+    "customer_unique_id",
+    "customer_city",
+    "customer_state",
+    "main_product_id",
+    "main_seller_id",
+    "product_id",
+    "product_category_name",
+    "product_category_name_english",
+    "seller_id",
+    "seller_city",
+    "seller_state"
+  ],
+  "datetime_columns_detected": [
+    "order_purchase_timestamp",
+    "order_approved_at",
+    "order_delivered_carrier_date",
+    "order_delivered_customer_date",
+    "order_estimated_delivery_date"
+  ],
+  "datetime_summary": {
+    "order_purchase_timestamp": {
+      "parsed_ratio": 1.0,
+      "min": "2016-09-04T21:15:19",
+      "max": "2018-10-17T17:30:18",
+      "missing_count": 0
+    },
+    "order_approved_at": {
+      "parsed_ratio": 0.9983910057219859,
+      "min": "2016-09-15T12:16:38",
+      "max": "2018-09-03T17:40:06",
+      "missing_count": 160
+    },
+    "order_delivered_carrier_date": {
+      "parsed_ratio": 0.9820697700143803,
+      "min": "2016-10-08T10:34:01",
+      "max": "2018-09-11T19:48:28",
+      "missing_count": 1783
+    },
+    "order_delivered_customer_date": {
+      "parsed_ratio": 0.9701833247855512,
+      "min": "2016-10-11T13:46:32",
+      "max": "2018-10-17T13:22:46",
+      "missing_count": 2965
+    },
+    "order_estimated_delivery_date": {
+      "parsed_ratio": 1.0,
+      "min": "2016-09-30T00:00:00",
+      "max": "2018-11-12T00:00:00",
+      "missing_count": 0
+    }
+  },
+  "numeric_summary": {
     "customer_zip_code_prefix": {
+      "count": 99441.0,
       "mean": 35137.47458291851,
       "std": 29797.938996206118,
-      "min": 1003,
-      "max": 99990,
-      "median": 24416.0
+      "min": 1003.0,
+      "25%": 11347.0,
+      "50%": 24416.0,
+      "75%": 58900.0,
+      "max": 99990.0
     },
-    "order_item_id": {
-      "mean": 1.0,
-      "std": 0.0,
-      "min": 1.0,
-      "max": 1.0,
-      "median": 1.0
-    },
-    "price": {
-      "mean": 125.96432722518398,
-      "std": 191.37510554792482,
+    "total_price": {
+      "count": 98666.0,
+      "mean": 137.75407637889447,
+      "std": 210.64514531166344,
       "min": 0.85,
-      "max": 6735.0,
-      "median": 79.0
+      "25%": 45.9,
+      "50%": 86.9,
+      "75%": 149.9,
+      "max": 13440.0
     },
-    "freight_value": {
-      "mean": 20.201926803559484,
-      "std": 15.909872810409684,
+    "total_freight": {
+      "count": 98666.0,
+      "mean": 22.823561713254826,
+      "std": 21.65090948046291,
       "min": 0.0,
-      "max": 409.68,
-      "median": 16.36
+      "25%": 13.85,
+      "50%": 17.17,
+      "75%": 24.04,
+      "max": 1794.96
     },
-    "payment_sequential": {
-      "mean": 1.0228781174577635,
-      "std": 0.2502817182552102,
+    "product_count": {
+      "count": 98666.0,
+      "mean": 1.1417306873695092,
+      "std": 0.5384523739205163,
       "min": 1.0,
-      "max": 27.0,
-      "median": 1.0
+      "25%": 1.0,
+      "50%": 1.0,
+      "75%": 1.0,
+      "max": 21.0
     },
-    "payment_installments": {
-      "mean": 2.9156174577634753,
-      "std": 2.7098608137438487,
-      "min": 0.0,
-      "max": 24.0,
-      "median": 2.0
-    },
-    "payment_value": {
-      "mean": 158.33478137570393,
-      "std": 219.51848802314242,
-      "min": 0.0,
-      "max": 13664.08,
-      "median": 103.35
-    },
-    "review_score": {
-      "mean": 4.0868525331144285,
-      "std": 1.3472870368441248,
+    "seller_count": {
+      "count": 98666.0,
+      "mean": 1.0136217136602275,
+      "std": 0.12229715739850648,
       "min": 1.0,
-      "max": 5.0,
-      "median": 5.0
+      "25%": 1.0,
+      "50%": 1.0,
+      "75%": 1.0,
+      "max": 5.0
     },
     "product_name_lenght": {
+      "count": 97250.0,
       "mean": 48.84638560411311,
       "std": 9.999239117234245,
       "min": 5.0,
-      "max": 76.0,
-      "median": 52.0
+      "25%": 42.0,
+      "50%": 52.0,
+      "75%": 57.0,
+      "max": 76.0
     },
     "product_description_lenght": {
+      "count": 97250.0,
       "mean": 794.1613984575836,
       "std": 654.751953384466,
       "min": 4.0,
-      "max": 3992.0,
-      "median": 607.0
+      "25%": 349.0,
+      "50%": 607.0,
+      "75%": 996.0,
+      "max": 3992.0
     },
     "product_photos_qty": {
+      "count": 97250.0,
       "mean": 2.2505912596401028,
       "std": 1.747094961811583,
       "min": 1.0,
-      "max": 20.0,
-      "median": 2.0
+      "25%": 1.0,
+      "50%": 2.0,
+      "75%": 3.0,
+      "max": 20.0
     },
     "product_weight_g": {
+      "count": 98650.0,
       "mean": 2102.617587430309,
       "std": 3765.6843206011804,
       "min": 0.0,
-      "max": 40425.0,
-      "median": 700.0
+      "25%": 300.0,
+      "50%": 700.0,
+      "75%": 1800.0,
+      "max": 40425.0
     },
     "product_length_cm": {
+      "count": 98650.0,
       "mean": 30.106862645717182,
       "std": 16.129250378017655,
       "min": 7.0,
-      "max": 105.0,
-      "median": 25.0
+      "25%": 18.0,
+      "50%": 25.0,
+      "75%": 38.0,
+      "max": 105.0
     },
     "product_height_cm": {
+      "count": 98650.0,
       "mean": 16.488028383172832,
       "std": 13.325707289646544,
       "min": 2.0,
-      "max": 105.0,
-      "median": 13.0
+      "25%": 8.0,
+      "50%": 13.0,
+      "75%": 20.0,
+      "max": 105.0
     },
     "product_width_cm": {
+      "count": 98650.0,
       "mean": 23.025778003041054,
       "std": 11.742573904881693,
       "min": 6.0,
-      "max": 118.0,
-      "median": 20.0
+      "25%": 15.0,
+      "50%": 20.0,
+      "75%": 30.0,
+      "max": 118.0
     },
     "seller_zip_code_prefix": {
+      "count": 98666.0,
       "mean": 24614.381022844747,
       "std": 27695.231252684694,
       "min": 1001.0,
-      "max": 99730.0,
-      "median": 13561.0
+      "25%": 6429.0,
+      "50%": 13561.0,
+      "75%": 29156.0,
+      "max": 99730.0
+    },
+    "total_payment": {
+      "count": 99440.0,
+      "mean": 160.9902666934835,
+      "std": 221.95125661325898,
+      "min": 0.0,
+      "25%": 62.01,
+      "50%": 105.29,
+      "75%": 176.97,
+      "max": 13664.08
+    },
+    "payment_type_count": {
+      "count": 99440.0,
+      "mean": 1.022586484312148,
+      "std": 0.14858181937028833,
+      "min": 1.0,
+      "25%": 1.0,
+      "50%": 1.0,
+      "75%": 1.0,
+      "max": 2.0
+    },
+    "avg_review_score": {
+      "count": 98673.0,
+      "mean": 4.0867934152875325,
+      "std": 1.3462742351144077,
+      "min": 1.0,
+      "25%": 4.0,
+      "50%": 5.0,
+      "75%": 5.0,
+      "max": 5.0
+    },
+    "review_score": {
+      "count": 98673.0,
+      "mean": 4.0868525331144285,
+      "std": 1.3472870368441248,
+      "min": 1.0,
+      "25%": 4.0,
+      "50%": 5.0,
+      "75%": 5.0,
+      "max": 5.0
+    },
+    "low_score": {
+      "count": 98673.0,
+      "mean": 0.14680814407183324,
+      "std": 0.3539163493241728,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 0.0,
+      "max": 1.0
     }
   },
-  "categorical": {
+  "categorical_summary": {
     "order_id": {
-      "unique_values_count": 99441,
-      "top_5_values": [
+      "unique_count": 99441,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "e481f51cbdc54678b7cc49136f2d6af7",
           "count": 1
@@ -398,8 +453,9 @@
       ]
     },
     "customer_id": {
-      "unique_values_count": 99441,
-      "top_5_values": [
+      "unique_count": 99441,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "9ef432eb6251297304e76186b10a928d",
           "count": 1
@@ -423,8 +479,9 @@
       ]
     },
     "order_status": {
-      "unique_values_count": 8,
-      "top_5_values": [
+      "unique_count": 8,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "delivered",
           "count": 96478
@@ -447,9 +504,140 @@
         }
       ]
     },
+    "order_purchase_timestamp": {
+      "unique_count": 98875,
+      "missing_count": 0,
+      "top_values": [
+        {
+          "value": "2018-04-11 10:48:14",
+          "count": 3
+        },
+        {
+          "value": "2018-07-28 13:11:22",
+          "count": 3
+        },
+        {
+          "value": "2017-11-20 10:59:08",
+          "count": 3
+        },
+        {
+          "value": "2018-08-02 12:05:26",
+          "count": 3
+        },
+        {
+          "value": "2018-08-02 12:06:09",
+          "count": 3
+        }
+      ]
+    },
+    "order_approved_at": {
+      "unique_count": 90733,
+      "missing_count": 160,
+      "top_values": [
+        {
+          "value": null,
+          "count": 160
+        },
+        {
+          "value": "2018-02-27 04:31:10",
+          "count": 9
+        },
+        {
+          "value": "2018-02-06 05:31:52",
+          "count": 7
+        },
+        {
+          "value": "2017-11-07 07:30:38",
+          "count": 7
+        },
+        {
+          "value": "2017-12-05 10:30:42",
+          "count": 7
+        }
+      ]
+    },
+    "order_delivered_carrier_date": {
+      "unique_count": 81018,
+      "missing_count": 1783,
+      "top_values": [
+        {
+          "value": null,
+          "count": 1783
+        },
+        {
+          "value": "2018-05-09 15:48:00",
+          "count": 47
+        },
+        {
+          "value": "2018-05-10 18:29:00",
+          "count": 32
+        },
+        {
+          "value": "2018-05-07 12:31:00",
+          "count": 21
+        },
+        {
+          "value": "2018-07-24 16:07:00",
+          "count": 16
+        }
+      ]
+    },
+    "order_delivered_customer_date": {
+      "unique_count": 95664,
+      "missing_count": 2965,
+      "top_values": [
+        {
+          "value": null,
+          "count": 2965
+        },
+        {
+          "value": "2018-07-24 21:36:42",
+          "count": 3
+        },
+        {
+          "value": "2018-05-08 23:38:46",
+          "count": 3
+        },
+        {
+          "value": "2018-05-14 20:02:44",
+          "count": 3
+        },
+        {
+          "value": "2017-12-02 00:26:45",
+          "count": 3
+        }
+      ]
+    },
+    "order_estimated_delivery_date": {
+      "unique_count": 459,
+      "missing_count": 0,
+      "top_values": [
+        {
+          "value": "2017-12-20 00:00:00",
+          "count": 522
+        },
+        {
+          "value": "2018-03-12 00:00:00",
+          "count": 516
+        },
+        {
+          "value": "2018-05-29 00:00:00",
+          "count": 513
+        },
+        {
+          "value": "2018-03-13 00:00:00",
+          "count": 513
+        },
+        {
+          "value": "2018-02-14 00:00:00",
+          "count": 507
+        }
+      ]
+    },
     "customer_unique_id": {
-      "unique_values_count": 96096,
-      "top_5_values": [
+      "unique_count": 96096,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "8d50f5eadf50201ccdcedfb9e2ac8455",
           "count": 17
@@ -473,8 +661,9 @@
       ]
     },
     "customer_city": {
-      "unique_values_count": 4119,
-      "top_5_values": [
+      "unique_count": 4119,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "sao paulo",
           "count": 15540
@@ -498,8 +687,9 @@
       ]
     },
     "customer_state": {
-      "unique_values_count": 27,
-      "top_5_values": [
+      "unique_count": 27,
+      "missing_count": 0,
+      "top_values": [
         {
           "value": "SP",
           "count": 41746
@@ -522,11 +712,12 @@
         }
       ]
     },
-    "product_id": {
-      "unique_values_count": 31881,
-      "top_5_values": [
+    "main_product_id": {
+      "unique_count": 31881,
+      "missing_count": 775,
+      "top_values": [
         {
-          "value": "NaN",
+          "value": null,
           "count": 775
         },
         {
@@ -547,9 +738,10 @@
         }
       ]
     },
-    "seller_id": {
-      "unique_values_count": 3088,
-      "top_5_values": [
+    "main_seller_id": {
+      "unique_count": 3088,
+      "missing_count": 775,
+      "top_values": [
         {
           "value": "6560211a19b47992c3666cc44a7e94c0",
           "count": 1844
@@ -572,84 +764,36 @@
         }
       ]
     },
-    "payment_type": {
-      "unique_values_count": 5,
-      "top_5_values": [
+    "product_id": {
+      "unique_count": 31881,
+      "missing_count": 775,
+      "top_values": [
         {
-          "value": "credit_card",
-          "count": 75387
+          "value": null,
+          "count": 775
         },
         {
-          "value": "boleto",
-          "count": 19784
+          "value": "99a4788cb24856965c36a24e339b6058",
+          "count": 439
         },
         {
-          "value": "voucher",
-          "count": 2739
+          "value": "aca2eb7d00ea1a7b8ebd4e68314663af",
+          "count": 429
         },
         {
-          "value": "debit_card",
-          "count": 1527
+          "value": "422879e10f46682990de24d770e7f83d",
+          "count": 340
         },
         {
-          "value": "not_defined",
-          "count": 3
-        }
-      ]
-    },
-    "review_id": {
-      "unique_values_count": 98156,
-      "top_5_values": [
-        {
-          "value": "NaN",
-          "count": 768
-        },
-        {
-          "value": "832acec9bbf4efe65c3fb6423d8b4ed7",
-          "count": 3
-        },
-        {
-          "value": "9e25d6e3025e9b9a0fc7f03588d33e2b",
-          "count": 3
-        },
-        {
-          "value": "3415c9f764e478409e8e0660ae816dd2",
-          "count": 3
-        },
-        {
-          "value": "dbdf1ea31790c8ecfcc6750525661a9b",
-          "count": 3
-        }
-      ]
-    },
-    "review_comment_title": {
-      "unique_values_count": 4525,
-      "top_5_values": [
-        {
-          "value": "NaN",
-          "count": 87888
-        },
-        {
-          "value": "Recomendo",
-          "count": 421
-        },
-        {
-          "value": "recomendo",
-          "count": 345
-        },
-        {
-          "value": "Bom",
-          "count": 293
-        },
-        {
-          "value": "super recomendo",
-          "count": 268
+          "value": "d1c427060a0f73f6b889a5c7c61f2ac4",
+          "count": 318
         }
       ]
     },
     "product_category_name": {
-      "unique_values_count": 73,
-      "top_5_values": [
+      "unique_count": 73,
+      "missing_count": 2191,
+      "top_values": [
         {
           "value": "cama_mesa_banho",
           "count": 9311
@@ -672,9 +816,62 @@
         }
       ]
     },
+    "product_category_name_english": {
+      "unique_count": 71,
+      "missing_count": 2212,
+      "top_values": [
+        {
+          "value": "bed_bath_table",
+          "count": 9311
+        },
+        {
+          "value": "health_beauty",
+          "count": 8796
+        },
+        {
+          "value": "sports_leisure",
+          "count": 7681
+        },
+        {
+          "value": "computers_accessories",
+          "count": 6660
+        },
+        {
+          "value": "furniture_decor",
+          "count": 6355
+        }
+      ]
+    },
+    "seller_id": {
+      "unique_count": 3088,
+      "missing_count": 775,
+      "top_values": [
+        {
+          "value": "6560211a19b47992c3666cc44a7e94c0",
+          "count": 1844
+        },
+        {
+          "value": "4a3ca9315b744ce9f8e9374361493884",
+          "count": 1760
+        },
+        {
+          "value": "cc419e0650a3c5ba77189a1882b7556a",
+          "count": 1703
+        },
+        {
+          "value": "1f50f920176fa81dab994f9023523100",
+          "count": 1389
+        },
+        {
+          "value": "da8622b14eb17ae2831f4ac5b9dab84a",
+          "count": 1298
+        }
+      ]
+    },
     "seller_city": {
-      "unique_values_count": 611,
-      "top_5_values": [
+      "unique_count": 611,
+      "missing_count": 775,
+      "top_values": [
         {
           "value": "sao paulo",
           "count": 24416
@@ -698,8 +895,9 @@
       ]
     },
     "seller_state": {
-      "unique_values_count": 23,
-      "top_5_values": [
+      "unique_count": 23,
+      "missing_count": 775,
+      "top_values": [
         {
           "value": "SP",
           "count": 69968
@@ -721,48 +919,368 @@
           "count": 3615
         }
       ]
+    }
+  },
+  "numeric_correlation": {
+    "customer_zip_code_prefix": {
+      "customer_zip_code_prefix": 1.0,
+      "total_price": 0.0415,
+      "total_freight": 0.1872,
+      "product_count": -0.0027,
+      "seller_count": -0.0012,
+      "product_name_lenght": 0.0146,
+      "product_description_lenght": 0.024,
+      "product_photos_qty": 0.0194,
+      "product_weight_g": 0.0026,
+      "product_length_cm": 0.0073,
+      "product_height_cm": 0.0066,
+      "product_width_cm": -0.0102,
+      "seller_zip_code_prefix": 0.0753,
+      "total_payment": 0.0578,
+      "payment_type_count": 0.0033,
+      "avg_review_score": -0.0163,
+      "review_score": -0.0163,
+      "low_score": 0.0099
+    },
+    "total_price": {
+      "customer_zip_code_prefix": 0.0415,
+      "total_price": 1.0,
+      "total_freight": 0.4128,
+      "product_count": 0.1531,
+      "seller_count": 0.0415,
+      "product_name_lenght": 0.012,
+      "product_description_lenght": 0.1885,
+      "product_photos_qty": 0.0354,
+      "product_weight_g": 0.3316,
+      "product_length_cm": 0.1463,
+      "product_height_cm": 0.2284,
+      "product_width_cm": 0.1679,
+      "seller_zip_code_prefix": 0.0816,
+      "total_payment": 0.996,
+      "payment_type_count": -0.0072,
+      "avg_review_score": -0.0397,
+      "review_score": -0.0396,
+      "low_score": 0.0475
+    },
+    "total_freight": {
+      "customer_zip_code_prefix": 0.1872,
+      "total_price": 0.4128,
+      "total_freight": 1.0,
+      "product_count": 0.4369,
+      "seller_count": 0.1305,
+      "product_name_lenght": 0.0125,
+      "product_description_lenght": 0.0672,
+      "product_photos_qty": -0.006,
+      "product_weight_g": 0.501,
+      "product_length_cm": 0.261,
+      "product_height_cm": 0.3356,
+      "product_width_cm": 0.2652,
+      "seller_zip_code_prefix": 0.1181,
+      "total_payment": 0.4927,
+      "payment_type_count": -0.0021,
+      "avg_review_score": -0.0886,
+      "review_score": -0.0882,
+      "low_score": 0.0864
+    },
+    "product_count": {
+      "customer_zip_code_prefix": -0.0027,
+      "total_price": 0.1531,
+      "total_freight": 0.4369,
+      "product_count": 1.0,
+      "seller_count": 0.2822,
+      "product_name_lenght": -0.0129,
+      "product_description_lenght": -0.0197,
+      "product_photos_qty": -0.0481,
+      "product_weight_g": -0.0059,
+      "product_length_cm": 0.0085,
+      "product_height_cm": 0.0179,
+      "product_width_cm": -0.0044,
+      "seller_zip_code_prefix": -0.0132,
+      "total_payment": 0.1892,
+      "payment_type_count": -0.0069,
+      "avg_review_score": -0.1156,
+      "review_score": -0.115,
+      "low_score": 0.1168
+    },
+    "seller_count": {
+      "customer_zip_code_prefix": -0.0012,
+      "total_price": 0.0415,
+      "total_freight": 0.1305,
+      "product_count": 0.2822,
+      "seller_count": 1.0,
+      "product_name_lenght": 0.0035,
+      "product_description_lenght": -0.0253,
+      "product_photos_qty": -0.0138,
+      "product_weight_g": -0.0085,
+      "product_length_cm": 0.0078,
+      "product_height_cm": -0.0034,
+      "product_width_cm": 0.0079,
+      "seller_zip_code_prefix": 0.0036,
+      "total_payment": 0.0525,
+      "payment_type_count": 0.0071,
+      "avg_review_score": -0.1079,
+      "review_score": -0.1077,
+      "low_score": 0.1091
+    },
+    "product_name_lenght": {
+      "customer_zip_code_prefix": 0.0146,
+      "total_price": 0.012,
+      "total_freight": 0.0125,
+      "product_count": -0.0129,
+      "seller_count": 0.0035,
+      "product_name_lenght": 1.0,
+      "product_description_lenght": 0.0945,
+      "product_photos_qty": 0.1485,
+      "product_weight_g": 0.0297,
+      "product_length_cm": 0.0577,
+      "product_height_cm": -0.0172,
+      "product_width_cm": 0.0618,
+      "seller_zip_code_prefix": -0.0305,
+      "total_payment": 0.0127,
+      "payment_type_count": -0.0004,
+      "avg_review_score": -0.0094,
+      "review_score": -0.0093,
+      "low_score": 0.0005
+    },
+    "product_description_lenght": {
+      "customer_zip_code_prefix": 0.024,
+      "total_price": 0.1885,
+      "total_freight": 0.0672,
+      "product_count": -0.0197,
+      "seller_count": -0.0253,
+      "product_name_lenght": 0.0945,
+      "product_description_lenght": 1.0,
+      "product_photos_qty": 0.1201,
+      "product_weight_g": 0.058,
+      "product_length_cm": -0.0004,
+      "product_height_cm": 0.0735,
+      "product_width_cm": -0.0622,
+      "seller_zip_code_prefix": 0.0664,
+      "total_payment": 0.1866,
+      "payment_type_count": -0.0061,
+      "avg_review_score": 0.0112,
+      "review_score": 0.0113,
+      "low_score": -0.0103
+    },
+    "product_photos_qty": {
+      "customer_zip_code_prefix": 0.0194,
+      "total_price": 0.0354,
+      "total_freight": -0.006,
+      "product_count": -0.0481,
+      "seller_count": -0.0138,
+      "product_name_lenght": 0.1485,
+      "product_description_lenght": 0.1201,
+      "product_photos_qty": 1.0,
+      "product_weight_g": 0.0285,
+      "product_length_cm": 0.0481,
+      "product_height_cm": -0.0261,
+      "product_width_cm": 0.0115,
+      "seller_zip_code_prefix": -0.0456,
+      "total_payment": 0.0332,
+      "payment_type_count": 0.0027,
+      "avg_review_score": 0.0141,
+      "review_score": 0.0142,
+      "low_score": -0.0176
+    },
+    "product_weight_g": {
+      "customer_zip_code_prefix": 0.0026,
+      "total_price": 0.3316,
+      "total_freight": 0.501,
+      "product_count": -0.0059,
+      "seller_count": -0.0085,
+      "product_name_lenght": 0.0297,
+      "product_description_lenght": 0.058,
+      "product_photos_qty": 0.0285,
+      "product_weight_g": 1.0,
+      "product_length_cm": 0.4673,
+      "product_height_cm": 0.5801,
+      "product_width_cm": 0.5131,
+      "seller_zip_code_prefix": 0.018,
+      "total_payment": 0.3661,
+      "payment_type_count": -0.0013,
+      "avg_review_score": -0.0305,
+      "review_score": -0.0305,
+      "low_score": 0.0273
+    },
+    "product_length_cm": {
+      "customer_zip_code_prefix": 0.0073,
+      "total_price": 0.1463,
+      "total_freight": 0.261,
+      "product_count": 0.0085,
+      "seller_count": 0.0078,
+      "product_name_lenght": 0.0577,
+      "product_description_lenght": -0.0004,
+      "product_photos_qty": 0.0481,
+      "product_weight_g": 0.4673,
+      "product_length_cm": 1.0,
+      "product_height_cm": 0.1958,
+      "product_width_cm": 0.5483,
+      "seller_zip_code_prefix": 0.0416,
+      "total_payment": 0.1655,
+      "payment_type_count": 0.0087,
+      "avg_review_score": -0.0194,
+      "review_score": -0.0193,
+      "low_score": 0.0136
+    },
+    "product_height_cm": {
+      "customer_zip_code_prefix": 0.0066,
+      "total_price": 0.2284,
+      "total_freight": 0.3356,
+      "product_count": 0.0179,
+      "seller_count": -0.0034,
+      "product_name_lenght": -0.0172,
+      "product_description_lenght": 0.0735,
+      "product_photos_qty": -0.0261,
+      "product_weight_g": 0.5801,
+      "product_length_cm": 0.1958,
+      "product_height_cm": 1.0,
+      "product_width_cm": 0.2886,
+      "seller_zip_code_prefix": 0.0282,
+      "total_payment": 0.2512,
+      "payment_type_count": -0.001,
+      "avg_review_score": -0.0231,
+      "review_score": -0.0231,
+      "low_score": 0.0225
+    },
+    "product_width_cm": {
+      "customer_zip_code_prefix": -0.0102,
+      "total_price": 0.1679,
+      "total_freight": 0.2652,
+      "product_count": -0.0044,
+      "seller_count": 0.0079,
+      "product_name_lenght": 0.0618,
+      "product_description_lenght": -0.0622,
+      "product_photos_qty": 0.0115,
+      "product_weight_g": 0.5131,
+      "product_length_cm": 0.5483,
+      "product_height_cm": 0.2886,
+      "product_width_cm": 1.0,
+      "seller_zip_code_prefix": -0.0068,
+      "total_payment": 0.1865,
+      "payment_type_count": 0.0072,
+      "avg_review_score": -0.0128,
+      "review_score": -0.0128,
+      "low_score": 0.0096
+    },
+    "seller_zip_code_prefix": {
+      "customer_zip_code_prefix": 0.0753,
+      "total_price": 0.0816,
+      "total_freight": 0.1181,
+      "product_count": -0.0132,
+      "seller_count": 0.0036,
+      "product_name_lenght": -0.0305,
+      "product_description_lenght": 0.0664,
+      "product_photos_qty": -0.0456,
+      "product_weight_g": 0.018,
+      "product_length_cm": 0.0416,
+      "product_height_cm": 0.0282,
+      "product_width_cm": -0.0068,
+      "seller_zip_code_prefix": 1.0,
+      "total_payment": 0.0895,
+      "payment_type_count": -0.0004,
+      "avg_review_score": 0.0253,
+      "review_score": 0.0252,
+      "low_score": -0.0211
+    },
+    "total_payment": {
+      "customer_zip_code_prefix": 0.0578,
+      "total_price": 0.996,
+      "total_freight": 0.4927,
+      "product_count": 0.1892,
+      "seller_count": 0.0525,
+      "product_name_lenght": 0.0127,
+      "product_description_lenght": 0.1866,
+      "product_photos_qty": 0.0332,
+      "product_weight_g": 0.3661,
+      "product_length_cm": 0.1655,
+      "product_height_cm": 0.2512,
+      "product_width_cm": 0.1865,
+      "seller_zip_code_prefix": 0.0895,
+      "total_payment": 1.0,
+      "payment_type_count": -0.0069,
+      "avg_review_score": -0.0491,
+      "review_score": -0.049,
+      "low_score": 0.0562
+    },
+    "payment_type_count": {
+      "customer_zip_code_prefix": 0.0033,
+      "total_price": -0.0072,
+      "total_freight": -0.0021,
+      "product_count": -0.0069,
+      "seller_count": 0.0071,
+      "product_name_lenght": -0.0004,
+      "product_description_lenght": -0.0061,
+      "product_photos_qty": 0.0027,
+      "product_weight_g": -0.0013,
+      "product_length_cm": 0.0087,
+      "product_height_cm": -0.001,
+      "product_width_cm": 0.0072,
+      "seller_zip_code_prefix": -0.0004,
+      "total_payment": -0.0069,
+      "payment_type_count": 1.0,
+      "avg_review_score": -0.0019,
+      "review_score": -0.0019,
+      "low_score": -0.0004
+    },
+    "avg_review_score": {
+      "customer_zip_code_prefix": -0.0163,
+      "total_price": -0.0397,
+      "total_freight": -0.0886,
+      "product_count": -0.1156,
+      "seller_count": -0.1079,
+      "product_name_lenght": -0.0094,
+      "product_description_lenght": 0.0112,
+      "product_photos_qty": 0.0141,
+      "product_weight_g": -0.0305,
+      "product_length_cm": -0.0194,
+      "product_height_cm": -0.0231,
+      "product_width_cm": -0.0128,
+      "seller_zip_code_prefix": 0.0253,
+      "total_payment": -0.0491,
+      "payment_type_count": -0.0019,
+      "avg_review_score": 1.0,
+      "review_score": 0.9992,
+      "low_score": -0.883
+    },
+    "review_score": {
+      "customer_zip_code_prefix": -0.0163,
+      "total_price": -0.0396,
+      "total_freight": -0.0882,
+      "product_count": -0.115,
+      "seller_count": -0.1077,
+      "product_name_lenght": -0.0093,
+      "product_description_lenght": 0.0113,
+      "product_photos_qty": 0.0142,
+      "product_weight_g": -0.0305,
+      "product_length_cm": -0.0193,
+      "product_height_cm": -0.0231,
+      "product_width_cm": -0.0128,
+      "seller_zip_code_prefix": 0.0252,
+      "total_payment": -0.049,
+      "payment_type_count": -0.0019,
+      "avg_review_score": 0.9992,
+      "review_score": 1.0,
+      "low_score": -0.8838
     },
     "low_score": {
-      "unique_values_count": 2,
-      "top_5_values": [
-        {
-          "value": "False",
-          "count": 84955
-        },
-        {
-          "value": "True",
-          "count": 14486
-        }
-      ]
+      "customer_zip_code_prefix": 0.0099,
+      "total_price": 0.0475,
+      "total_freight": 0.0864,
+      "product_count": 0.1168,
+      "seller_count": 0.1091,
+      "product_name_lenght": 0.0005,
+      "product_description_lenght": -0.0103,
+      "product_photos_qty": -0.0176,
+      "product_weight_g": 0.0273,
+      "product_length_cm": 0.0136,
+      "product_height_cm": 0.0225,
+      "product_width_cm": 0.0096,
+      "seller_zip_code_prefix": -0.0211,
+      "total_payment": 0.0562,
+      "payment_type_count": -0.0004,
+      "avg_review_score": -0.883,
+      "review_score": -0.8838,
+      "low_score": 1.0
     }
-  },
-  "target": {
-    "column": "low_score",
-    "class_distribution": {
-      "False": 84955,
-      "True": 14486
-    },
-    "class_percentages": {
-      "False": 85.43256805542985,
-      "True": 14.567431944570147
-    }
-  },
-  "correlations": {
-    "customer_zip_code_prefix": 0.010108757256365073,
-    "order_item_id": null,
-    "price": 0.020415549016363922,
-    "freight_value": 0.03585421340932302,
-    "payment_sequential": 0.0054227775592126885,
-    "payment_installments": 0.034128716575910246,
-    "payment_value": 0.05409383908295717,
-    "review_score": -0.8838176151986868,
-    "product_name_lenght": 0.0005166055603295414,
-    "product_description_lenght": -0.010286668691464239,
-    "product_photos_qty": -0.017497913123002758,
-    "product_weight_g": 0.026858950211339157,
-    "product_length_cm": 0.013207383841524032,
-    "product_height_cm": 0.022108404487605697,
-    "product_width_cm": 0.00930742830510467,
-    "seller_zip_code_prefix": -0.020911892184097707
   }
 }

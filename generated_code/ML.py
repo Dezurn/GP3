@@ -1,7 +1,17 @@
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.append(str(PROJECT_ROOT))
+
+from config import ARTIFACTS_DIR, MEMORY_DIR
+
 import json
 import numpy as np
 import pandas as pd
-from joblib import dump
+import joblib
+
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
@@ -16,91 +26,115 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
 
 
-DATASET_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv"
-METRICS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/model_metrics.json"
-PREDICTIONS_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/predictions.csv"
-BEST_MODEL_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/memory/best_model.pkl"
-TARGET_COL = "low_score"
-
-
-def _build_onehot():
+def make_onehot_encoder():
     try:
         return OneHotEncoder(handle_unknown="ignore", sparse_output=True)
     except TypeError:
         return OneHotEncoder(handle_unknown="ignore", sparse=True)
 
 
-def _to_binary_target(y):
-    if y.dtype == bool:
-        return y.astype(int)
-    if y.dtype == object:
-        y_lower = y.astype(str).str.lower().str.strip()
-        mapping = {"true": 1, "false": 0, "1": 1, "0": 0}
-        y_mapped = y_lower.map(mapping)
-        if y_mapped.isna().any():
-            raise ValueError("Target column contains non-binary values.")
-        return y_mapped.astype(int)
-    unique_vals = pd.Series(y).dropna().unique()
-    if len(unique_vals) > 2:
-        raise ValueError("Target column is not binary.")
-    return pd.Series(y).astype(int)
+def safe_proba(model, x):
+    if hasattr(model, "predict_proba"):
+        proba = model.predict_proba(x)
+        classes = model.classes_
+        if 1 in classes:
+            pos_idx = int(np.where(classes == 1)[0][0])
+        else:
+            pos_idx = -1
+        return proba[:, pos_idx]
+    if hasattr(model, "decision_function"):
+        scores = model.decision_function(x)
+        return 1.0 / (1.0 + np.exp(-scores))
+    return model.predict(x).astype(float)
 
 
-def _safe_predict_proba_or_score(fitted_pipeline, x):
-    clf = fitted_pipeline.named_steps["model"]
-    if hasattr(clf, "predict_proba"):
-        proba = fitted_pipeline.predict_proba(x)[:, 1]
-        return proba
-    if hasattr(clf, "decision_function"):
-        scores = fitted_pipeline.decision_function(x)
-        scores = np.asarray(scores, dtype=float)
-        min_s = scores.min()
-        max_s = scores.max()
-        if max_s - min_s == 0:
-            return np.zeros_like(scores, dtype=float)
-        return (scores - min_s) / (max_s - min_s)
-    preds = fitted_pipeline.predict(x)
-    return np.asarray(preds, dtype=float)
+def to_float_or_none(value):
+    if value is None:
+        return None
+    try:
+        if np.isnan(value):
+            return None
+    except TypeError:
+        pass
+    return float(value)
+
+
+def evaluate_model(y_true, y_pred, y_proba):
+    metrics = {
+        "accuracy": to_float_or_none(accuracy_score(y_true, y_pred)),
+        "precision": to_float_or_none(precision_score(y_true, y_pred, zero_division=0)),
+        "recall": to_float_or_none(recall_score(y_true, y_pred, zero_division=0)),
+        "f1": to_float_or_none(f1_score(y_true, y_pred, zero_division=0)),
+    }
+
+    try:
+        metrics["roc_auc"] = to_float_or_none(roc_auc_score(y_true, y_proba))
+    except ValueError:
+        metrics["roc_auc"] = None
+
+    try:
+        metrics["average_precision"] = to_float_or_none(average_precision_score(y_true, y_proba))
+    except ValueError:
+        metrics["average_precision"] = None
+
+    return metrics
 
 
 def main():
-    print("Loading dataset...")
-    df = pd.read_csv(DATASET_PATH)
+    np.random.seed(42)
 
-    if TARGET_COL not in df.columns:
-        raise ValueError(f"Target column '{TARGET_COL}' not found in dataset.")
+    dataset_path = ARTIFACTS_DIR / "features_dataset.csv"
+    metrics_path = ARTIFACTS_DIR / "model_metrics.json"
+    predictions_path = ARTIFACTS_DIR / "predictions.csv"
+    model_path = MEMORY_DIR / "best_model.pkl"
+
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    MEMORY_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("Loading dataset...")
+    df = pd.read_csv(dataset_path)
+
+    target_col = "low_score"
+    if target_col not in df.columns:
+        raise ValueError(f"Target column '{target_col}' not found in dataset.")
+
+    df = df.dropna(subset=[target_col]).copy()
+
+    y = df[target_col]
+    if not np.issubdtype(y.dtype, np.number):
+        y = y.astype(str)
+        unique_vals = sorted(y.unique().tolist())
+        if len(unique_vals) != 2:
+            raise ValueError("Target must be binary.")
+        mapping = {unique_vals[0]: 0, unique_vals[1]: 1}
+        y = y.map(mapping).astype(int)
+    else:
+        y = y.astype(int)
+
+    X = df.drop(columns=[target_col])
 
     leakage_columns = [
         "review_score",
-        "review_comment_title",
-        "review_comment_message",
-        "review_id",
-        "review_creation_date",
-        "review_answer_timestamp",
+        "avg_review_score",
     ]
-    existing_leakage = [c for c in leakage_columns if c in df.columns]
-    if existing_leakage:
-        df = df.drop(columns=existing_leakage)
-
     technical_id_columns = [
         "order_id",
         "customer_id",
-        "customer_unique_id",
         "product_id",
+        "main_product_id",
+        "main_seller_id",
+        "customer_unique_id",
         "seller_id",
     ]
-    existing_ids = [c for c in technical_id_columns if c in df.columns]
-    if existing_ids:
-        df = df.drop(columns=existing_ids)
 
-    y = _to_binary_target(df[TARGET_COL])
-    X = df.drop(columns=[TARGET_COL])
+    drop_cols = [c for c in leakage_columns + technical_id_columns if c in X.columns]
+    if drop_cols:
+        X = X.drop(columns=drop_cols)
 
-    print("Splitting data...")
+    print("Splitting train/test...")
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
@@ -117,10 +151,11 @@ def main():
             ("imputer", SimpleImputer(strategy="median")),
         ]
     )
+
     categorical_pipeline = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", _build_onehot()),
+            ("onehot", make_onehot_encoder()),
         ]
     )
 
@@ -136,81 +171,81 @@ def main():
         "logistic_regression": LogisticRegression(
             max_iter=1000,
             class_weight="balanced",
+            solver="liblinear",
             random_state=42,
         ),
         "random_forest": RandomForestClassifier(
-            n_estimators=100,
+            n_estimators=300,
             class_weight="balanced",
             random_state=42,
             n_jobs=-1,
         ),
-        "decision_tree": DecisionTreeClassifier(
-            class_weight="balanced",
+        "gradient_boosting": GradientBoostingClassifier(
             random_state=42,
         ),
     }
 
-    all_metrics = {}
-    best_model_name = None
-    best_model_pipeline = None
-    best_f1 = -1.0
-    best_preds = None
-    best_proba = None
+    all_results = {}
+    trained_pipelines = {}
 
     print("Training models...")
-    for model_name, model in models.items():
-        pipeline = Pipeline(
+    for name, clf in models.items():
+        pipe = Pipeline(
             steps=[
                 ("preprocessor", preprocessor),
-                ("model", model),
+                ("model", clf),
             ]
         )
 
-        pipeline.fit(X_train, y_train)
-        y_pred = pipeline.predict(X_test)
-        y_proba = _safe_predict_proba_or_score(pipeline, X_test)
+        pipe.fit(X_train, y_train)
 
-        metrics = {
-            "accuracy": float(accuracy_score(y_test, y_pred)),
-            "precision": float(precision_score(y_test, y_pred, zero_division=0)),
-            "recall": float(recall_score(y_test, y_pred, zero_division=0)),
-            "f1": float(f1_score(y_test, y_pred, zero_division=0)),
-            "roc_auc": float(roc_auc_score(y_test, y_proba)),
-            "average_precision": float(average_precision_score(y_test, y_proba)),
-        }
-        all_metrics[model_name] = metrics
+        y_pred = pipe.predict(X_test)
+        y_proba = safe_proba(pipe.named_steps["model"], pipe.named_steps["preprocessor"].transform(X_test))
+        metrics = evaluate_model(y_test, y_pred, y_proba)
 
-        if metrics["f1"] > best_f1:
-            best_f1 = metrics["f1"]
-            best_model_name = model_name
-            best_model_pipeline = pipeline
-            best_preds = y_pred
-            best_proba = y_proba
+        all_results[name] = metrics
+        trained_pipelines[name] = pipe
 
-        print(f"Done: {model_name}")
+    def rank_score(m):
+        ap = m.get("average_precision")
+        if ap is not None:
+            return ap
+        ra = m.get("roc_auc")
+        if ra is not None:
+            return ra
+        return -np.inf
 
-    output_metrics = {
-        "best_model": best_model_name,
-        "selection_metric": "f1",
-        "models": all_metrics,
-    }
+    best_model_name = max(all_results.keys(), key=lambda k: rank_score(all_results[k]))
+    best_pipeline = trained_pipelines[best_model_name]
 
-    with open(METRICS_PATH, "w", encoding="utf-8") as f:
-        json.dump(output_metrics, f, ensure_ascii=False, indent=2)
+    print(f"Best model: {best_model_name}")
+
+    best_y_pred = best_pipeline.predict(X_test)
+    best_transformed = best_pipeline.named_steps["preprocessor"].transform(X_test)
+    best_y_proba = safe_proba(best_pipeline.named_steps["model"], best_transformed)
 
     predictions_df = pd.DataFrame(
         {
-            "y_true": y_test.values,
-            "y_pred": np.asarray(best_preds).astype(int),
-            "y_proba": np.asarray(best_proba, dtype=float),
+            "y_true": y_test.astype(int).to_numpy(),
+            "y_pred": np.asarray(best_y_pred).astype(int),
+            "y_proba": np.asarray(best_y_proba).astype(float),
         }
     )
-    predictions_df.to_csv(PREDICTIONS_PATH, index=False)
+    predictions_df.to_csv(predictions_path, index=False)
 
-    dump(best_model_pipeline, BEST_MODEL_PATH)
+    metrics_output = {
+        "target": target_col,
+        "n_rows": int(df.shape[0]),
+        "n_features_used": int(X.shape[1]),
+        "best_model": best_model_name,
+        "models": all_results,
+    }
+    with open(metrics_path, "w", encoding="utf-8") as f:
+        json.dump(metrics_output, f, indent=2)
 
-    print(f"Best model: {best_model_name}")
-    print("Saved metrics, predictions, and model.")
+    joblib.dump(best_pipeline, model_path)
+
+    print("Done.")
 
 
 if __name__ == "__main__":

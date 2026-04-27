@@ -2,9 +2,9 @@ import json
 import numpy as np
 import pandas as pd
 
-PLAN_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/eda_analysis.json"
-DATASET_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/final_dataset.csv"
-OUTPUT_PATH = "/Users/dezurn/Desktop/СМАДиМО/ГП3/artifacts/features_dataset.csv"
+PLAN_PATH = "ARTIFACTS_DIR / "eda_analysis.json""
+DATASET_PATH = "ARTIFACTS_DIR / "final_dataset.csv""
+OUTPUT_PATH = "ARTIFACTS_DIR / "features_dataset.csv""
 
 with open(PLAN_PATH, "r", encoding="utf-8") as f:
     plan_raw = json.load(f)

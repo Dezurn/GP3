@@ -9,15 +9,17 @@ from typing import Any, Dict, List, Optional
 from fastapi import Body, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-
-BASE_DIR = Path(__file__).resolve().parents[1]
-RAW_DATASET_DIR = BASE_DIR / "датасеты"
-GENERATED_CODE_DIR = BASE_DIR / "generated_code"
-ARTIFACTS_DIR = BASE_DIR / "artifacts"
-LOGS_DIR = BASE_DIR / "logs"
-MEMORY_DIR = BASE_DIR / "memory"
-SCRIPTS_DIR = BASE_DIR / "scripts"
-SCHEMA_OUTPUT_PATH = ARTIFACTS_DIR / "schema.json"
+from config import (
+    ARTIFACTS_DIR,
+    BASE_DIR,
+    DATA_DIR,
+    GENERATED_CODE_DIR,
+    LOGS_DIR,
+    MEMORY_DIR,
+    SCHEMA_OUTPUT_PATH,
+    SCRIPTS_DIR,
+    ensure_directories,
+)
 
 REQUIRED_CSV_FILES = [
     "olist_orders_dataset.csv",
@@ -30,14 +32,7 @@ REQUIRED_CSV_FILES = [
     "product_category_name_translation.csv",
 ]
 
-for directory in (
-    RAW_DATASET_DIR,
-    GENERATED_CODE_DIR,
-    ARTIFACTS_DIR,
-    LOGS_DIR,
-    MEMORY_DIR,
-):
-    directory.mkdir(parents=True, exist_ok=True)
+ensure_directories()
 
 
 class GeneratedCodeRequest(BaseModel):
@@ -158,10 +153,11 @@ def read_python_file(filename: str, target_dir: str = "generated_code") -> Dict[
 
 
 def list_required_files_status() -> Dict[str, Any]:
-    missing = [name for name in REQUIRED_CSV_FILES if not (RAW_DATASET_DIR / name).exists()]
+    missing = [name for name in REQUIRED_CSV_FILES if not (DATA_DIR / name).exists()]
     return {
         "ok": not missing,
-        "raw_dataset_dir": str(RAW_DATASET_DIR),
+        "raw_dataset_dir": str(DATA_DIR),
+        "data_dir": str(DATA_DIR),
         "required_files": REQUIRED_CSV_FILES,
         "missing_files": missing,
     }
@@ -175,7 +171,7 @@ def save_run_log(payload: Dict[str, Any], log_name: str) -> Path:
 
 def resolve_schema_source_dir(source_dir: Optional[str] = None) -> Path:
     if not source_dir:
-        return RAW_DATASET_DIR
+        return DATA_DIR
 
     requested_path = Path(source_dir)
     if requested_path.is_absolute() or ".." in requested_path.parts:
@@ -334,7 +330,8 @@ def root() -> Dict[str, str]:
 def get_config() -> Dict[str, Any]:
     return {
         "base_dir": str(BASE_DIR),
-        "raw_dataset_dir": str(RAW_DATASET_DIR),
+        "raw_dataset_dir": str(DATA_DIR),
+        "data_dir": str(DATA_DIR),
         "generated_code_dir": str(GENERATED_CODE_DIR),
         "artifacts_dir": str(ARTIFACTS_DIR),
         "logs_dir": str(LOGS_DIR),
